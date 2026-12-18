@@ -5,78 +5,140 @@
         Icon="pack://application:,,,/icon.ico"
         Width="1120"
         Height="740"
-        MinWidth="860"
-        MinHeight="620"
+        MinWidth="900"
+        MinHeight="640"
         WindowStartupLocation="CenterScreen"
-        Background="{DynamicResource WindowBackgroundBrush}"
+        WindowStyle="None"
+        ResizeMode="CanResizeWithGrip"
+        Background="#090D16"
         Foreground="{DynamicResource AppForegroundBrush}">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="38"
+                      CornerRadius="10"
+                      GlassFrameThickness="0"
+                      ResizeBorderThickness="6"
+                      UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
 
     <Window.Resources>
 
-        <!-- Neo-Brutalist Palette -->
-        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F4EFE6"/>
-        <SolidColorBrush x:Key="AppForegroundBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="SidebarBackgroundBrush" Color="#FFFDF7"/>
-        <SolidColorBrush x:Key="PanelBackgroundBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="PanelBorderBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="ShadowBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="SurfaceAltBrush" Color="#F4EFE6"/>
-        <SolidColorBrush x:Key="InputBackgroundBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="InputForegroundBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="InputBorderBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="MutedForegroundBrush" Color="#55524B"/>
-        <SolidColorBrush x:Key="SubtleForegroundBrush" Color="#6F6B62"/>
-        <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#FFE55C"/>
-        <SolidColorBrush x:Key="AccentSecondaryBrush" Color="#7DF9FF"/>
-        <SolidColorBrush x:Key="AccentCoralBrush" Color="#FF6B6B"/>
-        <SolidColorBrush x:Key="AccentLimeBrush" Color="#B8FF57"/>
-        <SolidColorBrush x:Key="AccentForegroundBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="AccentTextBrush" Color="#0047FF"/>
-        <SolidColorBrush x:Key="ReadyStatusBrush" Color="#111111"/>
-        <SolidColorBrush x:Key="LyricMutedBrush" Color="#9A958C"/>
-        <SolidColorBrush x:Key="LyricPastBrush" Color="#0047FF"/>
-        <SolidColorBrush x:Key="ArtworkPlaceholderBackgroundBrush" Color="#FFE55C"/>
+        <!-- Fluent Glassmorphism Brushes -->
+        <SolidColorBrush x:Key="AppForegroundBrush" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="MutedForegroundBrush" Color="#9FB0C7"/>
+        <SolidColorBrush x:Key="SubtleForegroundBrush" Color="#73849E"/>
+        <SolidColorBrush x:Key="GlassSidebarBrush" Color="#780B111E"/>
+        <SolidColorBrush x:Key="GlassCardBrush" Color="#8011192B"/>
+        <SolidColorBrush x:Key="GlassStageBrush" Color="#700E1525"/>
+        <SolidColorBrush x:Key="GlassSurfaceAltBrush" Color="#401D283E"/>
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#26FFFFFF"/>
+        <SolidColorBrush x:Key="GlassBorderStrongBrush" Color="#40FFFFFF"/>
+        <SolidColorBrush x:Key="InputBackgroundBrush" Color="#550D1524"/>
+        <SolidColorBrush x:Key="InputForegroundBrush" Color="#F8FAFC"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#33FFFFFF"/>
+        <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#1DB954"/>
+        <SolidColorBrush x:Key="AccentCyanBrush" Color="#00D4FF"/>
+        <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#2E1DB954"/>
+        <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#4ADE80"/>
+        <SolidColorBrush x:Key="ReadyStatusBrush" Color="#34D399"/>
+        <SolidColorBrush x:Key="LyricMutedBrush" Color="#7F90AA"/>
+        <SolidColorBrush x:Key="LyricPastBrush" Color="#34D399"/>
         <SolidColorBrush x:Key="TransparentBrush" Color="Transparent"/>
 
-        <!-- Neo-Brutalist Nav Button -->
+        <!-- Dynamic Ambient Colors (updated from album artwork) -->
+        <Color x:Key="AmbientWarmColor">#C26A1B</Color>
+        <Color x:Key="AmbientTealColor">#0D7A72</Color>
+        <Color x:Key="AmbientIndigoColor">#1C2559</Color>
+
+        <!-- Caption Button Style -->
+        <Style x:Key="CaptionButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="42"/>
+            <Setter Property="Height" Value="38"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#22FFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CloseCaptionButtonStyle"
+               BasedOn="{StaticResource CaptionButtonStyle}"
+               TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#E81123"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Sidebar Nav Button -->
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="2.5"/>
-            <Setter Property="Padding" Value="14,11"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Border x:Name="ShadowLayer"
-                                    Background="{DynamicResource ShadowBrush}"
-                                    Margin="4,4,0,0"
-                                    Visibility="Collapsed"/>
-                            <Border x:Name="Surface"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Margin="0,0,4,4"
-                                    Padding="{TemplateBinding Padding}">
+                        <Border x:Name="Root"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <Grid>
+                                <Border x:Name="ActiveBar"
+                                        Width="3"
+                                        Height="18"
+                                        CornerRadius="2"
+                                        Background="#1DB954"
+                                        HorizontalAlignment="Left"
+                                        Margin="-6,0,0,0"
+                                        Visibility="Collapsed"/>
                                 <ContentPresenter VerticalAlignment="Center"/>
-                            </Border>
-                        </Grid>
+                            </Grid>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="Background" Value="{StaticResource AccentSurfaceBrush}">
-                                <Setter TargetName="ShadowLayer" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Root" Property="BorderBrush" Value="#451DB954"/>
                             </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
-                                <Setter TargetName="ShadowLayer" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Margin" Value="3,3,1,1"/>
+                                <Setter TargetName="Root" Property="Background" Value="#18FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -84,42 +146,38 @@
             </Setter>
         </Style>
 
-        <!-- Neo-Brutalist Action Button -->
-        <Style x:Key="BrutalButton" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource AccentSurfaceBrush}"/>
-            <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource PanelBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="2.5"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="FontSize" Value="13"/>
-            <Setter Property="Padding" Value="16,9"/>
+        <!-- Fluent Glass Action Button -->
+        <Style x:Key="GlassButton" TargetType="Button">
+            <Setter Property="Background" Value="#24FFFFFF"/>
+            <Setter Property="Foreground" Value="#F1F5F9"/>
+            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="13,7"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Grid>
-                            <Border x:Name="ShadowLayer"
-                                    Background="{DynamicResource ShadowBrush}"
-                                    Margin="4,4,0,0"/>
-                            <Border x:Name="Surface"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Margin="0,0,4,4"
-                                    Padding="{TemplateBinding Padding}">
-                                <ContentPresenter HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center"/>
-                            </Border>
-                        </Grid>
+                        <Border x:Name="Bg"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource AccentLimeBrush}"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#38FFFFFF"/>
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="#55FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Surface" Property="Margin" Value="4,4,0,0"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#1AFFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Surface" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.45"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -127,38 +185,34 @@
             </Setter>
         </Style>
 
-        <!-- Neo-Brutalist TextBox -->
-        <Style x:Key="BrutalTextBox" TargetType="TextBox">
-            <Setter Property="Height" Value="42"/>
+        <!-- Fluent Glass TextBox -->
+        <Style x:Key="GlassTextBox" TargetType="TextBox">
+            <Setter Property="Height" Value="38"/>
             <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource InputForegroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
-            <Setter Property="BorderThickness" Value="2.5"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="FontSize" Value="14"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
-                        <Grid>
-                            <Border Background="{DynamicResource ShadowBrush}"
-                                    Margin="3,3,0,0"/>
-                            <Border x:Name="InputBorder"
-                                    Background="{TemplateBinding Background}"
-                                    BorderBrush="{TemplateBinding BorderBrush}"
-                                    BorderThickness="{TemplateBinding BorderThickness}"
-                                    Margin="0,0,3,3">
-                                <ScrollViewer x:Name="PART_ContentHost"
-                                              VerticalScrollBarVisibility="Hidden"
-                                              HorizontalScrollBarVisibility="Hidden"
-                                              Margin="{TemplateBinding Padding}"
-                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                            </Border>
-                        </Grid>
+                        <Border x:Name="Border"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          VerticalScrollBarVisibility="Hidden"
+                                          HorizontalScrollBarVisibility="Hidden"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="InputBorder" Property="Background" Value="#FFFDF0"/>
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#00D4FF"/>
+                                <Setter TargetName="Border" Property="Background" Value="#700D1524"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -166,41 +220,40 @@
             </Setter>
         </Style>
 
-        <!-- Neo-Brutalist CheckBox -->
-        <Style x:Key="BrutalCheckBox" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="{DynamicResource AppForegroundBrush}"/>
-            <Setter Property="FontSize" Value="15"/>
-            <Setter Property="FontWeight" Value="Bold"/>
+        <!-- Fluent Toggle Switch CheckBox -->
+        <Style x:Key="FluentToggleSwitch" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#E2E8F0"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <StackPanel Orientation="Horizontal"
-                                    VerticalAlignment="Center">
-                            <Grid Width="24" Height="24" Margin="0,0,12,0">
-                                <Border Background="{DynamicResource ShadowBrush}"
-                                        Margin="2,2,0,0"/>
-                                <Border x:Name="Box"
-                                        Background="{DynamicResource PanelBackgroundBrush}"
-                                        BorderBrush="{DynamicResource PanelBorderBrush}"
-                                        BorderThickness="2.5"
-                                        Margin="0,0,2,2">
-                                    <TextBlock x:Name="CheckMark"
-                                               Text="✓"
-                                               FontSize="14"
-                                               FontWeight="Black"
-                                               Foreground="{DynamicResource AppForegroundBrush}"
-                                               HorizontalAlignment="Center"
-                                               VerticalAlignment="Center"
-                                               Visibility="Collapsed"/>
-                                </Border>
-                            </Grid>
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Border x:Name="Track"
+                                    DockPanel.Dock="Right"
+                                    Width="36"
+                                    Height="20"
+                                    CornerRadius="10"
+                                    Background="#2EFFFFFF"
+                                    BorderBrush="#35FFFFFF"
+                                    BorderThickness="1"
+                                    Padding="2">
+                                <Ellipse x:Name="Knob"
+                                         Width="14"
+                                         Height="14"
+                                         Fill="#E2E8F0"
+                                         HorizontalAlignment="Left"/>
+                            </Border>
+                            <ContentPresenter VerticalAlignment="Center"
+                                              Margin="0,0,10,0"/>
+                        </DockPanel>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Box" Property="Background" Value="{DynamicResource AccentLimeBrush}"/>
-                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Track" Property="Background" Value="#1DB954"/>
+                                <Setter TargetName="Track" Property="BorderBrush" Value="#55FFFFFF"/>
+                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                                <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -208,10 +261,116 @@
             </Setter>
         </Style>
 
-        <!-- Neo-Brutalist History Item Container -->
-        <Style x:Key="BrutalListBoxItem" TargetType="ListBoxItem">
+        <!-- Glass ComboBox -->
+        <Style x:Key="GlassComboBox" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#F1F5F9"/>
+            <Setter Property="Background" Value="#24FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
+                                          Focusable="False"
+                                          ClickMode="Press">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border x:Name="Bg"
+                                                Background="#24FFFFFF"
+                                                BorderBrush="#30FFFFFF"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="9,4">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="16"/>
+                                                </Grid.ColumnDefinitions>
+                                                <ContentPresenter Grid.Column="0"
+                                                                  Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  VerticalAlignment="Center"/>
+                                                <TextBlock Grid.Column="1"
+                                                           Text="▾"
+                                                           FontSize="10"
+                                                           Foreground="#CBD5E1"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"/>
+                                            </Grid>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="Bg" Property="Background" Value="#38FFFFFF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+                                <Border Background="#EE11192B"
+                                        BorderBrush="#40FFFFFF"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Margin="0,4,0,0"
+                                        Padding="4"
+                                        MinWidth="{TemplateBinding ActualWidth}">
+                                    <ScrollViewer VerticalScrollBarVisibility="Hidden"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ComboBoxItem">
+                        <Setter Property="Foreground" Value="#E2E8F0"/>
+                        <Setter Property="Padding" Value="8,6"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ComboBoxItem">
+                                    <Border x:Name="ItemBg"
+                                            Background="Transparent"
+                                            CornerRadius="6"
+                                            Padding="{TemplateBinding Padding}">
+                                        <ContentPresenter/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsHighlighted" Value="True">
+                                            <Setter TargetName="ItemBg" Property="Background" Value="#2E1DB954"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="ItemBg" Property="Background" Value="#451DB954"/>
+                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Glass ListBoxItem -->
+        <Style x:Key="GlassListBoxItem" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,0,10"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -226,617 +385,876 @@
 
     </Window.Resources>
 
-    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+    <Grid ClipToBounds="True">
 
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="246"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+        <!-- Album-Adaptive Ambient Backlight Canvas -->
+        <Grid IsHitTestVisible="False">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#0A0F1A" Offset="0"/>
+                    <GradientStop Color="#0D1424" Offset="0.5"/>
+                    <GradientStop Color="#070B14" Offset="1"/>
+                </LinearGradientBrush>
+            </Grid.Background>
 
-        <!-- Sidebar -->
-        <Border Grid.Column="0"
-                Background="{DynamicResource SidebarBackgroundBrush}"
-                BorderBrush="{DynamicResource PanelBorderBrush}"
-                BorderThickness="0,0,3,0"
-                Padding="22">
+            <!-- Blurred Album Art Wash -->
+            <Image x:Name="AmbientArtworkImage"
+                   Stretch="UniformToFill"
+                   Opacity="0.24"
+                   RenderTransformOrigin="0.5,0.5">
+                <Image.Effect>
+                    <BlurEffect Radius="95" RenderingBias="Performance"/>
+                </Image.Effect>
+            </Image>
 
-            <DockPanel>
+            <!-- Warm Amber / Dominant Ambient Glow (Left) -->
+            <Ellipse Width="780"
+                     Height="620"
+                     HorizontalAlignment="Left"
+                     VerticalAlignment="Top"
+                     Margin="-180,-120,0,0"
+                     Opacity="0.62">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="AmbientWarmStop" Color="#C26A1B" Offset="0"/>
+                        <GradientStop Color="#00C26A1B" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-                <StackPanel DockPanel.Dock="Top">
+            <!-- Deep Teal Ambient Glow (Bottom Center) -->
+            <Ellipse Width="840"
+                     Height="580"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Bottom"
+                     Margin="80,0,0,-220"
+                     Opacity="0.58">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="AmbientTealStop" Color="#0D7A72" Offset="0"/>
+                        <GradientStop Color="#000D7A72" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-                    <Grid Margin="0,4,0,6">
-                        <Border Background="{DynamicResource ShadowBrush}"
-                                Margin="4,4,0,0"/>
-                        <Border Background="{DynamicResource AccentSurfaceBrush}"
-                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                BorderThickness="2.5"
-                                Margin="0,0,4,4"
-                                Padding="12,10">
-                            <StackPanel>
-                                <TextBlock Text="LYRICFLOW"
-                                           FontSize="22"
-                                           FontWeight="Black"
-                                           Foreground="{DynamicResource AppForegroundBrush}"/>
-                                <TextBlock Text="SYNCED MUSIC ENGINE"
-                                           FontSize="9"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource AppForegroundBrush}"
-                                           Margin="0,2,0,0"/>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
+            <!-- Midnight Indigo Ambient Glow (Top Right) -->
+            <Ellipse Width="760"
+                     Height="640"
+                     HorizontalAlignment="Right"
+                     VerticalAlignment="Top"
+                     Margin="0,-160,-180,0"
+                     Opacity="0.65">
+                <Ellipse.Fill>
+                    <RadialGradientBrush>
+                        <GradientStop x:Name="AmbientIndigoStop" Color="#283593" Offset="0"/>
+                        <GradientStop Color="#00283593" Offset="1"/>
+                    </RadialGradientBrush>
+                </Ellipse.Fill>
+            </Ellipse>
 
-                    <TextBlock Text="MENU"
-                               FontSize="10"
-                               FontWeight="Black"
-                               Foreground="{DynamicResource MutedForegroundBrush}"
-                               Margin="2,20,0,10"/>
+            <!-- Subtle Acrylic Noise/Darkening Veil for Legibility -->
+            <Rectangle Fill="#40070B14"/>
+        </Grid>
 
-                    <Button x:Name="NowPlayingNavButton"
-                            Style="{StaticResource NavButton}"
-                            Background="{DynamicResource AccentSurfaceBrush}"
-                            Foreground="{DynamicResource AccentForegroundBrush}"
-                            BorderBrush="{DynamicResource PanelBorderBrush}"
-                            Content="♫   NOW PLAYING"
-                            Click="NowPlayingButton_Click"/>
-
-                    <Button x:Name="SearchNavButton"
-                            Style="{StaticResource NavButton}"
-                            Content="⌕   SEARCH"
-                            Click="SearchButton_Click"/>
-
-                    <Button x:Name="HistoryNavButton"
-                            Style="{StaticResource NavButton}"
-                            Content="◷   HISTORY"
-                            Click="HistoryButton_Click"/>
-
-                    <Button x:Name="SettingsNavButton"
-                            Style="{StaticResource NavButton}"
-                            Content="⚙   SETTINGS"
-                            Margin="0,12,0,0"
-                            Click="SettingsButton_Click"/>
-
-                </StackPanel>
-
-                <StackPanel DockPanel.Dock="Bottom"
-                            Margin="0,0,0,4">
-
-                    <Grid>
-                        <Border Background="{DynamicResource ShadowBrush}"
-                                Margin="4,4,0,0"/>
-                        <Border Background="{DynamicResource AccentSecondaryBrush}"
-                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                BorderThickness="2.5"
-                                Margin="0,0,4,4"
-                                Padding="12">
-
-                            <StackPanel>
-
-                                <TextBlock Text="SPOTIFY STATUS"
-                                           FontSize="9"
-                                           FontWeight="Black"
-                                           Foreground="{DynamicResource AppForegroundBrush}"/>
-
-                                <StackPanel Orientation="Horizontal"
-                                            Margin="0,8,0,0"
-                                            VerticalAlignment="Center">
-
-                                    <Rectangle x:Name="SpotifyStatusIndicator"
-                                               Width="11"
-                                               Height="11"
-                                               Fill="#FFC700"
-                                               Stroke="#111111"
-                                               StrokeThickness="2"
-                                               Margin="0,0,8,0"/>
-
-                                    <TextBlock x:Name="SpotifyStatusText"
-                                               Text="Waiting for Spotify"
-                                               FontSize="12"
-                                               FontWeight="Bold"
-                                               Foreground="{DynamicResource AppForegroundBrush}"/>
-
-                                </StackPanel>
-
-                            </StackPanel>
-
-                        </Border>
-                    </Grid>
-
-                    <TextBlock Text="LYRICFLOW // V0.1.0"
-                               Foreground="{DynamicResource SubtleForegroundBrush}"
-                               FontSize="10"
-                               FontWeight="Bold"
-                               Margin="2,14,0,0"/>
-
-                </StackPanel>
-
-            </DockPanel>
-
-        </Border>
-
-        <!-- Main Content -->
-        <Grid Grid.Column="1"
-              Margin="28,24,28,24">
-
+        <!-- Main Window Frame Layout -->
+        <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Header -->
-            <Grid Grid.Row="0"
-                  Margin="0,0,0,20">
+            <!-- Windows 11 Frosted Title Bar -->
+            <Border x:Name="TitleBarBorder"
+                    Grid.Row="0"
+                    Height="38"
+                    Background="#600B111E"
+                    BorderBrush="{DynamicResource GlassBorderBrush}"
+                    BorderThickness="0,0,0,1">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right"
+                                Orientation="Horizontal">
+                        <Button Style="{StaticResource CaptionButtonStyle}"
+                                Content="—"
+                                Click="MinimizeButton_Click"/>
+                        <Button x:Name="MaximizeButton"
+                                Style="{StaticResource CaptionButtonStyle}"
+                                Content="□"
+                                Click="MaximizeButton_Click"/>
+                        <Button Style="{StaticResource CloseCaptionButtonStyle}"
+                                Content="✕"
+                                Click="CloseButton_Click"/>
+                    </StackPanel>
 
-                <StackPanel>
-                    <TextBlock x:Name="HeaderTitleText"
-                               Text="Now Playing"
-                               FontSize="30"
-                               FontWeight="Black"
-                               Foreground="{DynamicResource AppForegroundBrush}"/>
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                Margin="14,0,0,0">
+                        <Image Source="pack://application:,,,/icon.ico"
+                               Width="16"
+                               Height="16"
+                               Margin="0,0,10,0"/>
+                        <TextBlock x:Name="TitleBarText"
+                                   Text="LyricFlow"
+                                   FontSize="12"
+                                   FontWeight="SemiBold"
+                                   Foreground="#E2E8F0"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
 
-                    <TextBlock x:Name="HeaderSubtitleText"
-                               Text="Your music, your lyrics."
-                               FontSize="13"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource MutedForegroundBrush}"
-                               Margin="0,3,0,0"/>
-                </StackPanel>
-
-            </Grid>
-
-            <!-- Player and Lyrics -->
-            <Grid x:Name="NowPlayingPage"
-                  Grid.Row="1">
-
+            <!-- Body: Sidebar + Content -->
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="0.86*"/>
-                    <ColumnDefinition Width="1.4*"/>
+                    <ColumnDefinition x:Name="SidebarColumn" Width="246"/>
+                    <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Song Information -->
-                <Grid Grid.Column="0"
-                      Margin="0,0,12,0">
-                    <Border Background="{DynamicResource ShadowBrush}"
-                            Margin="6,6,0,0"/>
-                    <Border Background="{DynamicResource PanelBackgroundBrush}"
-                            BorderBrush="{DynamicResource PanelBorderBrush}"
-                            BorderThickness="3"
-                            Margin="0,0,6,6"
-                            Padding="22">
-
-                        <StackPanel VerticalAlignment="Center">
-
-                            <Grid Height="224">
-                                <Border Background="{DynamicResource ShadowBrush}"
-                                        Margin="5,5,0,0"/>
-                                <Border BorderBrush="{DynamicResource PanelBorderBrush}"
-                                        BorderThickness="3"
-                                        Background="{DynamicResource ArtworkPlaceholderBackgroundBrush}"
-                                        Margin="0,0,5,5"
-                                        ClipToBounds="True">
-
-                                    <Grid>
-
-                                        <Image x:Name="AlbumArtImage"
-                                               Stretch="UniformToFill"
-                                               Opacity="0"/>
-
-                                        <TextBlock x:Name="AlbumArtPlaceholder"
-                                                   Text="♫"
-                                                   FontSize="85"
-                                                   FontWeight="Black"
-                                                   Foreground="{DynamicResource AppForegroundBrush}"
-                                                   HorizontalAlignment="Center"
-                                                   VerticalAlignment="Center"/>
-
-                                    </Grid>
-
-                                </Border>
-                            </Grid>
-
-                            <TextBlock x:Name="SongTitleText"
-                                       Text="No song playing"
-                                       FontSize="22"
-                                       FontWeight="Black"
-                                       Foreground="{DynamicResource AppForegroundBrush}"
-                                       Margin="0,20,0,4"
-                                       TextWrapping="Wrap"/>
-
-                            <TextBlock x:Name="ArtistText"
-                                       Text="Waiting for Spotify..."
-                                       Foreground="{DynamicResource MutedForegroundBrush}"
-                                       FontSize="14"
-                                       FontWeight="Bold"
-                                       TextWrapping="Wrap"/>
-
-                            <TextBlock x:Name="AlbumText"
-                                       Text=""
-                                       Foreground="{DynamicResource SubtleForegroundBrush}"
-                                       FontSize="12"
-                                       FontWeight="SemiBold"
-                                       Margin="0,4,0,0"
-                                       TextWrapping="Wrap"/>
-
-                            <Border Height="3"
-                                    Background="{DynamicResource PanelBorderBrush}"
-                                    Margin="0,20,0,16"/>
-
-                            <Border Background="{DynamicResource AccentLimeBrush}"
-                                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                                    BorderThickness="2"
-                                    Padding="8,3"
-                                    HorizontalAlignment="Left">
-                                <TextBlock Text="PLAYBACK"
-                                           FontSize="10"
-                                           FontWeight="Black"
-                                           Foreground="{DynamicResource AppForegroundBrush}"/>
-                            </Border>
-
-                            <TextBlock x:Name="PlaybackStatusText"
-                                       Text="No active media session"
-                                       Margin="0,10,0,0"
-                                       FontSize="13"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource AppForegroundBrush}"/>
-
-                        </StackPanel>
-
-                    </Border>
-                </Grid>
-
-                <!-- Lyrics Panel -->
-                <Grid Grid.Column="1"
-                      Margin="12,0,0,0">
-                    <Border Background="{DynamicResource ShadowBrush}"
-                            Margin="6,6,0,0"/>
-                    <Border Background="{DynamicResource PanelBackgroundBrush}"
-                            BorderBrush="{DynamicResource PanelBorderBrush}"
-                            BorderThickness="3"
-                            Margin="0,0,6,6"
-                            Padding="24">
-
-                        <Grid>
-
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-
-                            <!-- Panel Title -->
-                            <Border Grid.Row="0"
-                                    Background="{DynamicResource AccentSurfaceBrush}"
-                                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                                    BorderThickness="2"
-                                    Padding="12,4"
-                                    HorizontalAlignment="Center"
-                                    Margin="0,0,0,10">
-                                <TextBlock Text="LIVE LYRICS"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource AppForegroundBrush}"
-                                           FontWeight="Black"/>
-                            </Border>
-
-                            <!-- Lyrics Status -->
-                            <TextBlock x:Name="LyricsStatusText"
-                                       Grid.Row="1"
-                                       Text="Waiting for a song"
-                                       FontSize="12"
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource MutedForegroundBrush}"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,0,0,14"/>
-
-                            <!-- Lyrics Content (Scrollbar Hidden) -->
-                            <ScrollViewer x:Name="LyricsScrollViewer"
-                                          Grid.Row="2"
-                                          VerticalScrollBarVisibility="Hidden"
-                                          HorizontalScrollBarVisibility="Disabled">
-
-                                <StackPanel x:Name="LyricsPanel"
-                                            Orientation="Vertical"
-                                            HorizontalAlignment="Stretch"
-                                            Margin="6,0,6,0"/>
-
-                            </ScrollViewer>
-
-                            <!-- Provider -->
-                            <Border Grid.Row="3"
-                                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                                    BorderThickness="0,2,0,0"
-                                    Padding="0,12,0,0"
-                                    Margin="0,14,0,0">
-                                <TextBlock x:Name="LyricsProviderText"
-                                           Text="Providers: Better Lyrics · LyricsPlus · lrc.red · LRCLIB · lyrics.ovh"
-                                           FontSize="11"
-                                           FontWeight="Bold"
-                                           Foreground="{DynamicResource MutedForegroundBrush}"
-                                           HorizontalAlignment="Center"/>
-                            </Border>
-
-                        </Grid>
-
-                    </Border>
-                </Grid>
-
-            </Grid>
-
-            <!-- Search Page -->
-            <Grid x:Name="SearchPage"
-                  Grid.Row="1"
-                  Visibility="Collapsed">
-                <Border Background="{DynamicResource ShadowBrush}"
-                        Margin="6,6,0,0"/>
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                        BorderBrush="{DynamicResource PanelBorderBrush}"
-                        BorderThickness="3"
-                        Margin="0,0,6,6"
-                        Padding="28">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-
-                        <StackPanel Grid.Row="0">
-                            <TextBlock Text="SEARCH LYRICS"
-                                       FontSize="24"
-                                       FontWeight="Black"/>
-                            <TextBlock Text="Find lyrics by song title and artist."
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource MutedForegroundBrush}"
-                                       Margin="0,4,0,18"/>
-                        </StackPanel>
-
-                        <Border Grid.Row="1"
-                                Background="{DynamicResource SurfaceAltBrush}"
-                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                BorderThickness="2.5"
-                                Padding="18"
-                                Margin="0,0,0,18">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-
-                                <StackPanel Grid.Column="0" Margin="0,0,14,0">
-                                    <TextBlock Text="SONG TITLE"
-                                               Foreground="{DynamicResource AppForegroundBrush}"
-                                               FontSize="10"
-                                               FontWeight="Black"
-                                               Margin="0,0,0,6"/>
-                                    <TextBox x:Name="SearchTitleTextBox"
-                                             Style="{StaticResource BrutalTextBox}"/>
-                                </StackPanel>
-
-                                <StackPanel Grid.Column="1" Margin="0,0,14,0">
-                                    <TextBlock Text="ARTIST"
-                                               Foreground="{DynamicResource AppForegroundBrush}"
-                                               FontSize="10"
-                                               FontWeight="Black"
-                                               Margin="0,0,0,6"/>
-                                    <TextBox x:Name="SearchArtistTextBox"
-                                             Style="{StaticResource BrutalTextBox}"/>
-                                </StackPanel>
-
-                                <Button x:Name="SearchLyricsButton"
-                                        Grid.Column="2"
-                                        Style="{StaticResource BrutalButton}"
-                                        Content="SEARCH"
-                                        MinWidth="116"
-                                        Height="42"
-                                        Margin="0,18,0,0"
-                                        Click="SearchLyricsButton_Click"/>
-                            </Grid>
-                        </Border>
-
-                        <Grid Grid.Row="2">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock x:Name="SearchLyricsStatusText"
-                                       Grid.Row="0"
-                                       Text="Enter a title and artist to search."
-                                       FontWeight="Bold"
-                                       Foreground="{DynamicResource AccentTextBrush}"
-                                       Margin="2,0,0,12"/>
-                            <ScrollViewer Grid.Row="1"
-                                          VerticalScrollBarVisibility="Hidden"
-                                          HorizontalScrollBarVisibility="Disabled">
-                                <TextBlock x:Name="SearchLyricsResultText"
-                                           TextWrapping="Wrap"
-                                           FontSize="16"
-                                           FontWeight="SemiBold"
-                                           LineHeight="28"
-                                           Margin="2,0,12,12"/>
-                            </ScrollViewer>
-                        </Grid>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- History Page -->
-            <Grid x:Name="HistoryPage"
-                  Grid.Row="1"
-                  Visibility="Collapsed">
-                <Border Background="{DynamicResource ShadowBrush}"
-                        Margin="6,6,0,0"/>
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                        BorderBrush="{DynamicResource PanelBorderBrush}"
-                        BorderThickness="3"
-                        Margin="0,0,6,6"
-                        Padding="28">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,18">
-                            <Button Content="CLEAR HISTORY"
-                                    DockPanel.Dock="Right"
-                                    Style="{StaticResource BrutalButton}"
-                                    Background="{DynamicResource AccentCoralBrush}"
-                                    FontSize="11"
-                                    Padding="10,6"
-                                    VerticalAlignment="Center"
-                                    Click="ClearHistoryButton_Click"/>
-                            <StackPanel>
-                                <TextBlock Text="LISTENING HISTORY"
-                                           FontSize="24"
-                                           FontWeight="Black"/>
-                                <TextBlock x:Name="HistoryStatusText"
-                                           Text="Recently detected tracks appear here."
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource MutedForegroundBrush}"
-                                           Margin="0,4,0,0"/>
-                            </StackPanel>
-                        </DockPanel>
-                        <ListBox x:Name="HistoryTrackList"
-                                 Grid.Row="1"
-                                 Background="{DynamicResource TransparentBrush}"
-                                 BorderThickness="0"
-                                 ItemContainerStyle="{StaticResource BrutalListBoxItem}"
-                                 ScrollViewer.VerticalScrollBarVisibility="Hidden"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 SelectionChanged="HistoryTrackList_SelectionChanged">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid>
-                                        <Border Background="{DynamicResource ShadowBrush}"
-                                                Margin="4,4,0,0"/>
-                                        <Border Background="{DynamicResource SurfaceAltBrush}"
-                                                BorderBrush="{DynamicResource PanelBorderBrush}"
-                                                BorderThickness="2.5"
-                                                Margin="0,0,4,4"
-                                                Padding="14">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Title}"
-                                                           FontSize="15"
-                                                           FontWeight="Black"
-                                                           Foreground="{DynamicResource AppForegroundBrush}"/>
-                                                <TextBlock Text="{Binding Artist}"
-                                                           FontSize="13"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource MutedForegroundBrush}"
-                                                           Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- Settings Page -->
-            <Grid x:Name="SettingsPage"
-                  Grid.Row="1"
-                  Visibility="Collapsed">
-                <Border Background="{DynamicResource ShadowBrush}"
-                        Margin="6,6,0,0"/>
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                        BorderBrush="{DynamicResource PanelBorderBrush}"
-                        BorderThickness="3"
-                        Margin="0,0,6,6"
-                        Padding="28">
-                    <StackPanel>
-                        <TextBlock Text="SETTINGS"
-                                   FontSize="24"
-                                   FontWeight="Black"/>
-                        <TextBlock Text="Adjust LyricFlow behavior."
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource MutedForegroundBrush}"
-                                   Margin="0,4,0,22"/>
-
-                        <Grid Margin="0,0,0,14">
-                            <Border Background="{DynamicResource ShadowBrush}"
-                                    Margin="4,4,0,0"/>
-                            <Border Background="{DynamicResource SurfaceAltBrush}"
-                                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                                    BorderThickness="2.5"
-                                    Margin="0,0,4,4"
-                                    Padding="16">
-                                <StackPanel>
-                                    <CheckBox x:Name="AnimationsCheckBox"
-                                              Style="{StaticResource BrutalCheckBox}"
-                                              Content="Smooth animations"
-                                              Checked="SettingsChanged"
-                                              Unchecked="SettingsChanged"/>
-                                    <TextBlock Text="Animate artwork, lyric transitions, and scrolling."
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource MutedForegroundBrush}"
-                                               Margin="36,6,0,0"/>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <Grid>
-                            <Border Background="{DynamicResource ShadowBrush}"
-                                    Margin="4,4,0,0"/>
-                            <Border Background="{DynamicResource SurfaceAltBrush}"
-                                    BorderBrush="{DynamicResource PanelBorderBrush}"
-                                    BorderThickness="2.5"
-                                    Margin="0,0,4,4"
-                                    Padding="16">
-                                <StackPanel>
-                                    <CheckBox x:Name="CenterLyricsCheckBox"
-                                              Style="{StaticResource BrutalCheckBox}"
-                                              Content="Keep the active lyric centered"
-                                              Checked="SettingsChanged"
-                                              Unchecked="SettingsChanged"/>
-                                    <TextBlock Text="Automatically follow the current lyric line."
-                                               FontWeight="SemiBold"
-                                               Foreground="{DynamicResource MutedForegroundBrush}"
-                                               Margin="36,6,0,0"/>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-
-                        <Button Content="RESET SETTINGS"
-                                Style="{StaticResource BrutalButton}"
-                                HorizontalAlignment="Left"
-                                Margin="0,20,0,0"
-                                Click="ResetSettingsButton_Click"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Footer -->
-            <Grid Grid.Row="2"
-                  Margin="0,18,0,0">
-                <Border Background="{DynamicResource ShadowBrush}"
-                        Margin="4,4,0,0"/>
-                <Border Background="{DynamicResource PanelBackgroundBrush}"
-                        BorderBrush="{DynamicResource PanelBorderBrush}"
-                        BorderThickness="2.5"
-                        Margin="0,0,4,4"
-                        Padding="14,11">
+                <!-- Left Frosted Sidebar -->
+                <Border x:Name="LeftSidebarBorder"
+                        Grid.Column="0"
+                        Background="{DynamicResource GlassSidebarBrush}"
+                        BorderBrush="{DynamicResource GlassBorderBrush}"
+                        BorderThickness="0,0,1,0"
+                        Padding="18,18,18,16">
 
                     <DockPanel>
 
-                        <TextBlock x:Name="FooterStatusText"
-                                   Text="■  READY"
-                                   Foreground="{DynamicResource ReadyStatusBrush}"
-                                   FontWeight="Black"
-                                   FontSize="12"/>
+                        <StackPanel DockPanel.Dock="Top">
 
-                        <TextBlock Text="LYRICFLOW DESKTOP"
-                                   Foreground="{DynamicResource MutedForegroundBrush}"
-                                   FontWeight="Bold"
-                                   FontSize="11"
-                                   HorizontalAlignment="Right"/>
+                            <!-- Branding -->
+                            <StackPanel Orientation="Horizontal"
+                                        Margin="4,0,0,22"
+                                        VerticalAlignment="Center">
+                                <Border Width="32"
+                                        Height="32"
+                                        CornerRadius="9"
+                                        Background="#221DB954"
+                                        BorderBrush="#4000D4FF"
+                                        BorderThickness="1"
+                                        Margin="0,0,10,0">
+                                    <StackPanel Orientation="Horizontal"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center">
+                                        <Rectangle Width="3" Height="10" RadiusX="1.5" RadiusY="1.5" Fill="#1DB954" Margin="1,0"/>
+                                        <Rectangle Width="3" Height="17" RadiusX="1.5" RadiusY="1.5" Fill="#34D399" Margin="1,0"/>
+                                        <Rectangle Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" Fill="#00D4FF" Margin="1,0"/>
+                                        <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="#1DB954" Margin="1,0"/>
+                                    </StackPanel>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="LyricFlow"
+                                               FontSize="20"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFFFF"/>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Navigation Menu -->
+                            <Button x:Name="NowPlayingNavButton"
+                                    Style="{StaticResource NavButton}"
+                                    Background="{DynamicResource AccentSurfaceBrush}"
+                                    Foreground="{DynamicResource AccentForegroundBrush}"
+                                    Click="NowPlayingButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="♫" FontSize="14" Width="22" Foreground="#4ADE80"/>
+                                    <TextBlock Text="Now Playing" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="SearchNavButton"
+                                    Style="{StaticResource NavButton}"
+                                    Click="SearchButton_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⌕" FontSize="15" Width="22"/>
+                                    <TextBlock Text="Search" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+
+                            <Button x:Name="HistoryNavButton"
+                                    Style="{StaticResource NavButton}"
+                                    Click="HistoryButton_Click">
+                                <DockPanel LastChildFill="True">
+                                    <Border DockPanel.Dock="Right"
+                                            Background="#22FFFFFF"
+                                            CornerRadius="8"
+                                            Padding="7,2"
+                                            VerticalAlignment="Center">
+                                        <TextBlock x:Name="HistoryCountBadgeText"
+                                                   Text="0/50"
+                                                   FontSize="10"
+                                                   Foreground="#CBD5E1"/>
+                                    </Border>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="◷" FontSize="14" Width="22"/>
+                                        <TextBlock Text="History" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Button>
+
+                        </StackPanel>
+
+                        <!-- Bottom Quick Toggles -->
+                        <Border DockPanel.Dock="Bottom"
+                                Background="{DynamicResource GlassSurfaceAltBrush}"
+                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="12,12">
+                            <StackPanel>
+                                <CheckBox x:Name="SidebarAnimationsCheckBox"
+                                          Style="{StaticResource FluentToggleSwitch}"
+                                          Content="Smooth Animation"
+                                          Margin="0,0,0,10"
+                                          Checked="SidebarSettingsChanged"
+                                          Unchecked="SidebarSettingsChanged"/>
+                                <CheckBox x:Name="SidebarCenterCheckBox"
+                                          Style="{StaticResource FluentToggleSwitch}"
+                                          Content="Active Centering"
+                                          Margin="0,0,0,10"
+                                          Checked="SidebarSettingsChanged"
+                                          Unchecked="SidebarSettingsChanged"/>
+                                <CheckBox x:Name="SidebarAlwaysOnTopCheckBox"
+                                          Style="{StaticResource FluentToggleSwitch}"
+                                          Content="Always on Top"
+                                          Checked="SidebarSettingsChanged"
+                                          Unchecked="SidebarSettingsChanged"/>
+                            </StackPanel>
+                        </Border>
 
                     </DockPanel>
 
                 </Border>
+
+                <!-- Main Content Area -->
+                <Grid x:Name="MainContentGrid"
+                      Grid.Column="1"
+                      Margin="20,14,20,16">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Header Bar -->
+                    <DockPanel x:Name="TopHeaderBar"
+                               Grid.Row="0"
+                               Margin="0,0,0,14">
+
+                        <!-- Right Quick Search -->
+                        <StackPanel DockPanel.Dock="Right"
+                                    Orientation="Horizontal"
+                                    VerticalAlignment="Center">
+
+                            <Border Width="190"
+                                    Height="30"
+                                    Background="#350D1524"
+                                    BorderBrush="#30FFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="15"
+                                    Padding="10,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Left"
+                                               Text="⌕"
+                                               FontSize="13"
+                                               Foreground="#9FB0C7"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,6,0"/>
+                                    <TextBox x:Name="QuickSearchTextBox"
+                                             Background="Transparent"
+                                             BorderThickness="0"
+                                             Foreground="#F8FAFC"
+                                             FontSize="12"
+                                             VerticalContentAlignment="Center"
+                                             KeyDown="QuickSearchTextBox_KeyDown"/>
+                                </DockPanel>
+                            </Border>
+
+                        </StackPanel>
+
+                        <!-- Breadcrumb -->
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="HeaderTitleText"
+                                       Text="Now Playing"
+                                       FontSize="18"
+                                       FontWeight="Bold"
+                                       Foreground="#FFFFFF"/>
+                            <TextBlock x:Name="HeaderSubtitleText"
+                                       Text="Your music, your lyrics"
+                                       FontSize="11.5"
+                                       Foreground="{DynamicResource MutedForegroundBrush}"
+                                       Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                    </DockPanel>
+
+                    <!-- Now Playing Two-Column Stage -->
+                    <Grid x:Name="NowPlayingPage"
+                          Grid.Row="1">
+
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition x:Name="TrackCardColumn" Width="330"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left Column: Track Card -->
+                        <Border x:Name="TrackCardBorder"
+                                Grid.Column="0"
+                                Background="{DynamicResource GlassCardBrush}"
+                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="18"
+                                Margin="0,0,14,0">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.35" Color="#000000"/>
+                            </Border.Effect>
+
+                            <DockPanel LastChildFill="True">
+
+                                <!-- Bottom Action Buttons -->
+                                <Grid DockPanel.Dock="Bottom"
+                                      Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0"
+                                            Style="{StaticResource GlassButton}"
+                                            Content="Re-Sync Lyrics"
+                                            Click="ResyncLyricsButton_Click"/>
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource GlassButton}"
+                                            Content="Manual Search"
+                                            Click="ManualSearchButton_Click"/>
+                                </Grid>
+
+                                <StackPanel>
+
+                                    <!-- 1:1 Album Artwork -->
+                                    <Border Width="244"
+                                            Height="244"
+                                            CornerRadius="12"
+                                            BorderBrush="#30FFFFFF"
+                                            BorderThickness="1"
+                                            ClipToBounds="True"
+                                            HorizontalAlignment="Center">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="#1E293B" Offset="0"/>
+                                                <GradientStop Color="#0F172A" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                        <Grid>
+                                            <Image x:Name="AlbumArtImage"
+                                                   Stretch="UniformToFill"
+                                                   Opacity="0"/>
+                                            <TextBlock x:Name="AlbumArtPlaceholder"
+                                                       Text="♫"
+                                                       FontSize="76"
+                                                       Foreground="#64748B"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Spotify-Style Timeline Bar -->
+                                    <Grid x:Name="TimelineTrackGrid"
+                                          Margin="0,14,0,0"
+                                          Height="14">
+                                        <Border Height="4"
+                                                CornerRadius="2"
+                                                Background="#30FFFFFF"
+                                                VerticalAlignment="Center"/>
+                                        <Border x:Name="TimelineFillBar"
+                                                Height="4"
+                                                Width="0"
+                                                CornerRadius="2"
+                                                Background="#1DB954"
+                                                HorizontalAlignment="Left"
+                                                VerticalAlignment="Center"/>
+                                        <Ellipse x:Name="TimelineThumb"
+                                                 Width="10"
+                                                 Height="10"
+                                                 Fill="#FFFFFF"
+                                                 Stroke="#1DB954"
+                                                 StrokeThickness="2"
+                                                 HorizontalAlignment="Left"
+                                                 VerticalAlignment="Center"
+                                                 Margin="-5,0,0,0"
+                                                 Visibility="Collapsed"/>
+                                    </Grid>
+
+                                    <!-- Timestamps -->
+                                    <DockPanel Margin="0,3,0,10">
+                                        <TextBlock x:Name="CurrentTimeText"
+                                                   DockPanel.Dock="Left"
+                                                   Text="00:00"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Foreground="#CBD5E1"/>
+                                        <TextBlock x:Name="TotalTimeText"
+                                                   DockPanel.Dock="Right"
+                                                   Text="00:00"
+                                                   FontFamily="Consolas"
+                                                   FontSize="11"
+                                                   Foreground="#94A3B8"
+                                                   HorizontalAlignment="Right"/>
+                                    </DockPanel>
+
+                                    <!-- Track Metadata -->
+                                    <TextBlock x:Name="SongTitleText"
+                                               Text="No song playing"
+                                               FontSize="20"
+                                               FontWeight="Bold"
+                                               Foreground="#FFFFFF"
+                                               TextTrimming="CharacterEllipsis"
+                                               MaxHeight="52"
+                                               TextWrapping="Wrap"/>
+
+                                    <TextBlock x:Name="ArtistText"
+                                               Text="Waiting for Spotify..."
+                                               FontSize="13.5"
+                                               Foreground="#CBD5E1"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,3,0,0"/>
+
+                                    <TextBlock x:Name="AlbumText"
+                                               Text=""
+                                               FontSize="11.5"
+                                               Foreground="#8E9BB0"
+                                               TextTrimming="CharacterEllipsis"
+                                               Margin="0,2,0,10"/>
+
+                                    <!-- Source & Offset Controls -->
+                                    <Border Background="#20FFFFFF"
+                                            BorderBrush="#22FFFFFF"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="10,8">
+                                        <StackPanel>
+                                            <DockPanel Margin="0,0,0,8">
+                                                <TextBlock Text="Source"
+                                                           FontSize="11"
+                                                           Foreground="#9FB0C7"
+                                                           VerticalAlignment="Center"
+                                                           Margin="0,0,10,0"/>
+                                                <ComboBox x:Name="ProviderComboBox"
+                                                          Style="{StaticResource GlassComboBox}"
+                                                          HorizontalAlignment="Stretch"
+                                                          SelectionChanged="ProviderComboBox_SelectionChanged">
+                                                    <ComboBoxItem Content="Auto" IsSelected="True"/>
+                                                    <ComboBoxItem Content="LiriQo"/>
+                                                    <ComboBoxItem Content="Better Lyrics"/>
+                                                    <ComboBoxItem Content="LyricsPlus"/>
+                                                    <ComboBoxItem Content="lrc.red"/>
+                                                    <ComboBoxItem Content="LRCLIB"/>
+                                                    <ComboBoxItem Content="lyrics.ovh"/>
+                                                </ComboBox>
+                                            </DockPanel>
+
+                                            <StackPanel>
+                                                <DockPanel Margin="0,0,0,5">
+                                                    <TextBlock Text="Offset"
+                                                               FontSize="11"
+                                                               Foreground="#9FB0C7"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBlock x:Name="OffsetValueHintText"
+                                                               DockPanel.Dock="Right"
+                                                               Text="Click center to reset"
+                                                               FontSize="9.5"
+                                                               Foreground="#73849E"
+                                                               HorizontalAlignment="Right"
+                                                               VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="1.15*"/>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="4"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <Button Grid.Column="0"
+                                                            Style="{StaticResource GlassButton}"
+                                                            Content="-0.5"
+                                                            FontSize="10.5"
+                                                            Padding="4,4"
+                                                            Click="OffsetMinusHalfButton_Click"/>
+                                                    <Button Grid.Column="2"
+                                                            Style="{StaticResource GlassButton}"
+                                                            Content="-0.1"
+                                                            FontSize="10.5"
+                                                            Padding="4,4"
+                                                            Click="OffsetMinusTenthButton_Click"/>
+                                                    <Button x:Name="OffsetResetButton"
+                                                            Grid.Column="4"
+                                                            Style="{StaticResource GlassButton}"
+                                                            Content="0.0s"
+                                                            FontFamily="Consolas"
+                                                            FontSize="10.5"
+                                                            Padding="4,4"
+                                                            ToolTip="Click to reset offset to 0.0s"
+                                                            Click="OffsetResetButton_Click"/>
+                                                    <Button Grid.Column="6"
+                                                            Style="{StaticResource GlassButton}"
+                                                            Content="+0.1"
+                                                            FontSize="10.5"
+                                                            Padding="4,4"
+                                                            Click="OffsetPlusTenthButton_Click"/>
+                                                    <Button Grid.Column="8"
+                                                            Style="{StaticResource GlassButton}"
+                                                            Content="+0.5"
+                                                            FontSize="10.5"
+                                                            Padding="4,4"
+                                                            Click="OffsetPlusHalfButton_Click"/>
+                                                </Grid>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                </StackPanel>
+
+                            </DockPanel>
+
+                        </Border>
+
+                        <!-- Right Column: Lyrics Stage -->
+                        <Border Grid.Column="1"
+                                Background="{DynamicResource GlassStageBrush}"
+                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="16"
+                                Padding="22,18">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.35" Color="#000000"/>
+                            </Border.Effect>
+
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Stage Header -->
+                                <DockPanel x:Name="StageHeaderDock"
+                                           Grid.Row="0"
+                                           Margin="0,0,0,14">
+                                    <StackPanel DockPanel.Dock="Right"
+                                                Orientation="Horizontal">
+                                        <Button x:Name="AutoScrollPillButton"
+                                                Style="{StaticResource GlassButton}"
+                                                Content="Auto-Scroll: ON"
+                                                FontSize="10.5"
+                                                Padding="9,4"
+                                                Margin="0,0,6,0"
+                                                Click="AutoScrollPillButton_Click"/>
+                                        <Button Style="{StaticResource GlassButton}"
+                                                Content="Center Active"
+                                                FontSize="10.5"
+                                                Padding="9,4"
+                                                Margin="0,0,6,0"
+                                                Click="CenterActiveButton_Click"/>
+                                        <Button Style="{StaticResource GlassButton}"
+                                                Content="Font Aa"
+                                                FontSize="10.5"
+                                                Padding="9,4"
+                                                Margin="0,0,6,0"
+                                                Click="CycleFontSizeButton_Click"/>
+                                        <Button x:Name="CompactModeButton"
+                                                Style="{StaticResource GlassButton}"
+                                                Content="Mini UI"
+                                                FontSize="10.5"
+                                                Padding="9,4"
+                                                ToolTip="Buka tampilan ringkas (Always on Top)"
+                                                Click="CompactModeButton_Click"/>
+                                    </StackPanel>
+
+                                    <TextBlock x:Name="LyricsStatusText"
+                                               Text="LYRICS • Waiting for a song"
+                                               FontSize="11.5"
+                                               FontWeight="Bold"
+                                               Foreground="#E2E8F0"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,12,0"/>
+                                </DockPanel>
+
+                                <!-- Compact Second UI Header -->
+                                <Border x:Name="CompactHeaderBar"
+                                        Grid.Row="0"
+                                        Visibility="Collapsed"
+                                        Background="Transparent"
+                                        BorderBrush="{DynamicResource GlassBorderBrush}"
+                                        BorderThickness="0,0,0,1"
+                                        Padding="0,0,0,10"
+                                        Margin="0,0,0,10"
+                                        MouseLeftButtonDown="CompactHeaderBar_MouseLeftButtonDown">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <StackPanel Grid.Column="0"
+                                                    VerticalAlignment="Center"
+                                                    Margin="0,0,12,0">
+                                            <TextBlock x:Name="CompactSongTitleText"
+                                                       Text="No song playing"
+                                                       FontSize="15"
+                                                       FontWeight="Bold"
+                                                       Foreground="#FFFFFF"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="CompactArtistText"
+                                                       Text="Waiting for Spotify..."
+                                                       FontSize="12"
+                                                       Foreground="#9FB0C7"
+                                                       TextTrimming="CharacterEllipsis"
+                                                       Margin="0,2,0,0"/>
+                                        </StackPanel>
+
+                                        <StackPanel Grid.Column="1"
+                                                    Orientation="Horizontal"
+                                                    VerticalAlignment="Center">
+                                            <TextBlock x:Name="CompactTimestampText"
+                                                       Text="00:00 / 00:00"
+                                                       FontFamily="Consolas"
+                                                       FontSize="11.5"
+                                                       Foreground="#CBD5E1"
+                                                       VerticalAlignment="Center"
+                                                       Margin="0,0,10,0"/>
+                                            <Button x:Name="CompactBackButton"
+                                                    Style="{StaticResource GlassButton}"
+                                                    Content="↩ Default"
+                                                    FontSize="10.5"
+                                                    Padding="10,5"
+                                                    WindowChrome.IsHitTestVisibleInChrome="True"
+                                                    Click="CompactBackButton_Click"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- Lyrics ScrollViewer (Scrollbar Hidden) -->
+                                <ScrollViewer x:Name="LyricsScrollViewer"
+                                              Grid.Row="1"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              HorizontalScrollBarVisibility="Disabled">
+
+                                    <StackPanel x:Name="LyricsPanel"
+                                                Orientation="Vertical"
+                                                HorizontalAlignment="Stretch"
+                                                Margin="8,12,8,16"/>
+
+                                </ScrollViewer>
+
+                                <!-- Subtle Bottom Notation -->
+                                <TextBlock x:Name="LyricsProviderText"
+                                           Grid.Row="2"
+                                           Text="Providers: LiriQo · Better Lyrics · LyricsPlus · lrc.red · LRCLIB · lyrics.ovh"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource SubtleForegroundBrush}"
+                                           HorizontalAlignment="Center"
+                                           Margin="0,10,0,0"/>
+
+                            </Grid>
+
+                        </Border>
+
+                    </Grid>
+
+                    <!-- Search Page -->
+                    <Border x:Name="SearchPage"
+                            Grid.Row="1"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource GlassCardBrush}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="16"
+                            Padding="26">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <StackPanel Grid.Row="0">
+                                <TextBlock Text="Search Lyrics"
+                                           FontSize="22"
+                                           FontWeight="Bold"/>
+                                <TextBlock Text="Find synced or plain lyrics by song title and artist."
+                                           Foreground="{DynamicResource MutedForegroundBrush}"
+                                           Margin="0,4,0,16"/>
+                            </StackPanel>
+
+                            <Border Grid.Row="1"
+                                    Background="{DynamicResource GlassSurfaceAltBrush}"
+                                    BorderBrush="{DynamicResource GlassBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="12"
+                                    Padding="16"
+                                    Margin="0,0,0,16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="SONG TITLE"
+                                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Margin="0,0,0,6"/>
+                                        <TextBox x:Name="SearchTitleTextBox"
+                                                 Style="{StaticResource GlassTextBox}"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                        <TextBlock Text="ARTIST"
+                                                   Foreground="{DynamicResource MutedForegroundBrush}"
+                                                   FontSize="10"
+                                                   FontWeight="Bold"
+                                                   Margin="0,0,0,6"/>
+                                        <TextBox x:Name="SearchArtistTextBox"
+                                                 Style="{StaticResource GlassTextBox}"/>
+                                    </StackPanel>
+
+                                    <Button x:Name="SearchLyricsButton"
+                                            Grid.Column="2"
+                                            Style="{StaticResource GlassButton}"
+                                            Background="#301DB954"
+                                            BorderBrush="#601DB954"
+                                            Content="Search"
+                                            MinWidth="104"
+                                            Height="38"
+                                            Margin="0,18,0,0"
+                                            Click="SearchLyricsButton_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <Grid Grid.Row="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock x:Name="SearchLyricsStatusText"
+                                           Grid.Row="0"
+                                           Text="Enter a title and artist to search."
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentTextBrush}"
+                                           Margin="2,0,0,10"/>
+                                <ScrollViewer Grid.Row="1"
+                                              VerticalScrollBarVisibility="Hidden"
+                                              HorizontalScrollBarVisibility="Disabled">
+                                    <TextBlock x:Name="SearchLyricsResultText"
+                                               TextWrapping="Wrap"
+                                               FontSize="15.5"
+                                               LineHeight="27"
+                                               Foreground="#E2E8F0"
+                                               Margin="2,0,10,10"/>
+                                </ScrollViewer>
+                            </Grid>
+                        </Grid>
+                    </Border>
+
+                    <!-- History Page -->
+                    <Border x:Name="HistoryPage"
+                            Grid.Row="1"
+                            Visibility="Collapsed"
+                            Background="{DynamicResource GlassCardBrush}"
+                            BorderBrush="{DynamicResource GlassBorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="16"
+                            Padding="26">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,16">
+                                <Button Content="Clear History"
+                                        DockPanel.Dock="Right"
+                                        Style="{StaticResource GlassButton}"
+                                        Background="#26EF4444"
+                                        BorderBrush="#50EF4444"
+                                        FontSize="11"
+                                        Padding="10,6"
+                                        VerticalAlignment="Center"
+                                        Click="ClearHistoryButton_Click"/>
+                                <StackPanel>
+                                    <TextBlock Text="Listening History"
+                                               FontSize="22"
+                                               FontWeight="Bold"/>
+                                    <TextBlock x:Name="HistoryStatusText"
+                                               Text="Recently detected tracks appear here."
+                                               Foreground="{DynamicResource MutedForegroundBrush}"
+                                               Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                            <ListBox x:Name="HistoryTrackList"
+                                     Grid.Row="1"
+                                     Background="{DynamicResource TransparentBrush}"
+                                     BorderThickness="0"
+                                     ItemContainerStyle="{StaticResource GlassListBoxItem}"
+                                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     SelectionChanged="HistoryTrackList_SelectionChanged">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{DynamicResource GlassSurfaceAltBrush}"
+                                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="10"
+                                                Padding="14,12">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Title}"
+                                                           FontSize="14.5"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#FFFFFF"/>
+                                                <TextBlock Text="{Binding Artist}"
+                                                           FontSize="12.5"
+                                                           Foreground="{DynamicResource MutedForegroundBrush}"
+                                                           Margin="0,3,0,0"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                </Grid>
             </Grid>
+
+            <!-- Footer Status Bar -->
+            <Border x:Name="FooterBarBorder"
+                    Grid.Row="2"
+                    Height="34"
+                    Background="#680B111E"
+                    BorderBrush="{DynamicResource GlassBorderBrush}"
+                    BorderThickness="0,1,0,0"
+                    Padding="16,0">
+                <DockPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="FooterRightText"
+                               DockPanel.Dock="Right"
+                               Text="History: 0/50 songs • WPF Fluent Client"
+                               Foreground="{DynamicResource SubtleForegroundBrush}"
+                               FontSize="11"/>
+                    <TextBlock x:Name="FooterStatusText"
+                               Text="Ready"
+                               Foreground="{DynamicResource ReadyStatusBrush}"
+                               FontSize="11"
+                               FontWeight="SemiBold"/>
+                </DockPanel>
+            </Border>
 
         </Grid>
 
