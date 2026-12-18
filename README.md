@@ -15,10 +15,13 @@ LyricFlow is a Windows desktop companion for Spotify. It detects the track playi
 
 - **Now Playing:** track title, artist, album artwork, and playback position.
 - **Lyrics in sync:** line-by-line playback tracking with word-level highlighting; estimated timing fills in when a provider does not supply word timings.
-- **Multiple lyric sources:** checks several providers and prefers synchronized results.
+- **Backing vocals:** detects and displays supported backing vocal lyrics inline, with synchronized highlighting when word timings are available.
+- **Choose a lyric source:** use Auto or select LiriQo, Better Lyrics, LyricsPlus, lrc.red, LRCLIB, or lyrics.ovh.
+- **Timing offset:** adjust lyric synchronization in real time, from -30 to +30 seconds.
 - **Manual search:** look up lyrics by song title and artist.
 - **Listening history:** revisit recently detected tracks during the current session.
-- **Personal touches:** toggle lyric centering and smooth animations.
+- **Fluent interface:** album-art-adaptive ambient colors, smooth lyric animations, and quick controls for centering and animation.
+- **Mini UI:** switch to a compact player with an always-on-top option.
 
 ## Get started
 
@@ -55,6 +58,7 @@ LyricFlow uses these independent services to find lyrics:
 
 | Service | How LyricFlow uses it |
 | --- | --- |
+| [LiriQo](https://api.liriqo-alfarrizi.my.id/) | Looks up synchronized lyrics, word timings, and backing vocal data. |
 | [Better Lyrics API](https://docs.betterlyrics.org/) | Looks up lyrics with timing data. This app queries [`lyrics-api.boidu.dev`](https://lyrics-api.boidu.dev/). |
 | [LyricsPlus / YouLy+](https://github.com/ibratabian17/LyricsPlus) | Looks up synchronized lyrics and word timing through [`prjktla.my.id`](https://lyricsplus.prjktla.my.id/). LyricFlow also queries [`binimum.org`](https://lyricsplus.binimum.org/), a heavily modified LyricsPlus implementation by binimum. |
 | [LRCLIB](https://lrclib.net/) | Searches its open lyrics database for synced or plain lyrics. See the [API documentation](https://lrclib.net/docs). |
