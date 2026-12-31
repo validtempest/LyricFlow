@@ -22,11 +22,13 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="$(NuGetPackageRoot)libnmecab.ipadicbin\0.10.0\content\IpaDic\*">
+    <Content Include="$(NuGetPackageRoot)libnmecab.ipadicbin\0.10.0\content\IpaDic\*">
       <Link>IpaDic\%(Filename)%(Extension)</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
       <Visible>false</Visible>
-    </None>
+    </Content>
   </ItemGroup>
 
 </Project>

@@ -331,17 +331,14 @@ public static class Romanizer
 
         try
         {
-            string hiragana = await converter.Convert(
+            string romaji = await converter.Convert(
                 text,
-                To.Hiragana,
+                To.Romaji,
                 Mode.Spaced,
                 RomajiSystem.Hepburn);
 
-            string? romaji = !string.IsNullOrWhiteSpace(hiragana)
-                ? Romanize(hiragana)
-                : null;
-
             string cleaned = Regex.Replace(romaji ?? "", @"\s{2,}", " ").Trim();
+            cleaned = Regex.Replace(cleaned, @"\s*ー\s*", "");
             cleaned = cleaned.Replace(" - ", "").Replace("-", "");
             cleaned = cleaned
                 .Replace("ā", "aa").Replace("Ā", "Aa")
