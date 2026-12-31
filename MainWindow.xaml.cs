@@ -2409,8 +2409,8 @@ public partial class MainWindow : Window
             double wordMs = word.Duration.TotalMilliseconds;
             double sustainBoost = wordMs > 0 ? Math.Clamp((wordMs - 250.0) / 700.0, 0.0, 0.65) : 0.15;
             double maxLift = isDotLine ? 7.0 : (2.2 + 1.1 * sustainBoost);
-            double maxScaleYBoost = 0.16 + 0.06 * sustainBoost;
-            double maxScaleXBoost = 0.09 + 0.04 * sustainBoost;
+            double maxScaleYBoost = 0.11 + 0.04 * sustainBoost;
+            double maxScaleXBoost = 0.06 + 0.03 * sustainBoost;
 
             // Calm, non-bouncy emphasis curve: smooth rise, steady hold, gentle ease back
             double p = Math.Clamp(progress, 0, 1);
