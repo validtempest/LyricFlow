@@ -39,8 +39,16 @@ public static class Romanizer
     private static KawazuConverter? _kawazuConverter;
     private static bool _kawazuInitFailed;
 
+    private const int MaxCacheEntries = 1000;
     private static readonly ConcurrentDictionary<string, string> RomanCache = new(StringComparer.Ordinal);
     private static readonly ConcurrentDictionary<string, string> TranslationCache = new(StringComparer.Ordinal);
+
+    private static void CacheSet(ConcurrentDictionary<string, string> cache, string key, string value)
+    {
+        if (cache.Count >= MaxCacheEntries)
+            cache.Clear();
+        cache[key] = value;
+    }
     private static DateTime _googleCooldownUntilUtc = DateTime.MinValue;
 
     private static readonly Regex MarkerRegex = new(
@@ -409,7 +417,7 @@ public static class Romanizer
                 if (!string.IsNullOrWhiteSpace(jpRoman))
                 {
                     line.RomanizedText = jpRoman;
-                    RomanCache[key] = jpRoman;
+                    CacheSet(RomanCache, key, jpRoman);
                     needRoman = false;
                 }
             }
@@ -421,7 +429,7 @@ public static class Romanizer
                 if (!string.IsNullOrWhiteSpace(pinyin))
                 {
                     line.RomanizedText = pinyin;
-                    RomanCache[key] = pinyin;
+                    CacheSet(RomanCache, key, pinyin);
                     needRoman = false;
                 }
             }
@@ -433,7 +441,7 @@ public static class Romanizer
                 if (!string.IsNullOrWhiteSpace(offline))
                 {
                     line.RomanizedText = offline;
-                    RomanCache[key] = offline;
+                    CacheSet(RomanCache, key, offline);
                     needRoman = false;
                 }
             }
@@ -444,8 +452,15 @@ public static class Romanizer
             }
         }
 
-        if (onlineIndices.Count == 0 || IsGoogleRateLimited)
+        if (onlineIndices.Count == 0)
             return;
+
+        if (IsGoogleRateLimited)
+        {
+            if (includeTranslation)
+                await Translator.TranslateWithMyMemoryFallbackAsync(lines, targetLanguage, cancellationToken);
+            return;
+        }
 
         // Large chunks keep a 93-line song to 1-2 HTTP requests total (avoids HTTP 429).
         const int chunkSize = 65;
@@ -492,7 +507,7 @@ public static class Romanizer
                             !ContainsUnresolvedCjk(segment))
                         {
                             targetLine.RomanizedText = segment;
-                            RomanCache[targetLine.Text.Trim()] = segment;
+                            CacheSet(RomanCache, targetLine.Text.Trim(), segment);
                         }
                     }
                 }
@@ -523,7 +538,7 @@ public static class Romanizer
                             !string.Equals(segment, targetLine.Text.Trim(), StringComparison.OrdinalIgnoreCase))
                         {
                             targetLine.TranslatedText = segment;
-                            TranslationCache[$"{targetLanguage}|{targetLine.Text.Trim()}"] = segment;
+                            CacheSet(TranslationCache, $"{targetLanguage}|{targetLine.Text.Trim()}", segment);
                         }
                     }
                 }

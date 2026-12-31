@@ -17,8 +17,10 @@ LyricFlow is a Windows desktop companion for Spotify. It detects the track playi
 - **Word & Syllable-Synced Animations:** alpha-blended left-to-right sweep with cohesive word/syllable lift and swell (`sustainBoost` for held notes), automatic CJK span subdivision for smoother clause timing, and clean whole-line highlighting when a track is line-synced only.
 - **Depth-of-Field Hierarchy:** crisp active line with subtle glow; dimmed and softly blurred adjacent lines above and below.
 - **Duet & Backing Vocal Support:** aligns multi-vocalist tracks (`v1`/`v2`) left/right (and simultaneous lines centered), merges duplicate simultaneous duet lines, and renders backing vocals inline with smooth GPU fade/slide transitions and sibling slide-up.
+- **Instrumental Gap Indicator:** automatically inserts bold inline `•••` lines during intros, interludes, and full-instrumental tracks (collapsed when inactive with smooth fade-in/out and dot-by-dot sweep aligned with the lyrics).
 - **Multi-Language Romanization:** provider-supplied `x-roman` / `romalrc` plus **100% offline** transliteration for **Japanese** (`Kawazu` + Hepburn), **Chinese Pinyin** (`CingZeoi.ChinesePinyinConverter`), **Korean Hangul**, **Cyrillic**, and **Greek**, using `lyric-romanizer`-style script detection with Kana pinning (pure Latin lines left untouched).
-- **Lyric Translation:** optional `Translate` toggle displaying non-synced Indonesian translations beneath each line with in-memory caching and `429` cooldown protection.
+- **Lyric Translation:** optional `Translate` toggle displaying non-synced Indonesian translations beneath each line using Google Translate (`gtx`, chunked with `429` cooldown) and automatic **MyMemory** fallback, with bounded in-memory caching.
+- **Lightweight Runtime:** zero-allocation per-frame sweep loops, frozen shared GPU blur/glow effects, and bounded (`1,000`-entry) translation/romanization caches.
 - **8 Free Lyric Sources (Auto Priority):**
   `lrc.red` → `AMLL TTML DB` → `Better Lyrics` → `LiriQo` → `NetEase YRC` → `LyricsPlus` → `lyrics.ovh` → `LRCLIB`.
   Automatically resets back to `Auto` whenever the track changes; includes a dynamic scrollable source picker.
@@ -71,6 +73,7 @@ LyricFlow uses these independent services and open-source libraries:
 | [Kawazu](https://www.nuget.org/packages/Kawazu) (`LibNMeCab.IpaDicBin`) | Offline Japanese Kanji/Kana morphological reading for Romaji. |
 | [`CingZeoi.ChinesePinyinConverter`](https://www.nuget.org/packages/CingZeoi.ChinesePinyinConverter) | Offline Chinese Hanzi-to-Pinyin conversion. |
 | [lyric-romanizer](https://github.com/thedavidweng/lyric-romanizer) | Design reference for C# script detection with Kana pinning and mixed-script routing. |
+| [MyMemory](https://mymemory.translated.net/doc/spec.php) | Automatic fallback translation API when Google Translate hits rate limits. |
 
 Track detection uses the Windows [Global System Media Transport Controls](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager) API. Built with [.NET 10](https://dotnet.microsoft.com/) and [Windows Presentation Foundation (WPF)](https://learn.microsoft.com/dotnet/desktop/wpf/).
 

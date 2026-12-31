@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
@@ -17,13 +19,17 @@ public static class Translator
         Timeout = TimeSpan.FromSeconds(8)
     };
 
+    private const int MaxCacheEntries = 1000;
+    private static readonly ConcurrentDictionary<string, string> MyMemoryCache = new(StringComparer.Ordinal);
+    private static DateTime _myMemoryCooldownUntilUtc = DateTime.MinValue;
+
     private static readonly Regex MarkerRegex = new(
         @"\[\s*\[\s*(\d+)\s*\]\s*\]",
         RegexOptions.Compiled);
 
     static Translator()
     {
-        Http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0");
+        Http.DefaultRequestHeaders.UserAgent.ParseAdd("LyricFlow/1.0");
     }
 
     public static async Task TranslateLinesAsync(
@@ -34,6 +40,137 @@ public static class Translator
         if (lines == null || lines.Count == 0)
             return;
 
+        if (!Romanizer.IsGoogleRateLimited)
+        {
+            await TranslateWithGoogleAsync(lines, targetLanguage, cancellationToken);
+        }
+
+        // Automatic fallback to MyMemory for any lines still missing translation
+        bool anyMissing = false;
+        foreach (LyricLine line in lines)
+        {
+            if (!string.IsNullOrWhiteSpace(line.Text) &&
+                string.IsNullOrWhiteSpace(line.TranslatedText))
+            {
+                anyMissing = true;
+                break;
+            }
+        }
+
+        if (anyMissing)
+        {
+            await TranslateWithMyMemoryFallbackAsync(lines, targetLanguage, cancellationToken);
+        }
+    }
+
+    public static async Task TranslateWithMyMemoryFallbackAsync(
+        IList<LyricLine> lines,
+        string targetLanguage = "id",
+        CancellationToken cancellationToken = default)
+    {
+        if (lines == null || lines.Count == 0 || DateTime.UtcNow < _myMemoryCooldownUntilUtc)
+            return;
+
+        string sourceLang = MapScriptToLangCode(Romanizer.DetectScript(lines));
+        if (string.Equals(sourceLang, targetLanguage, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            if (cancellationToken.IsCancellationRequested || DateTime.UtcNow < _myMemoryCooldownUntilUtc)
+                break;
+
+            LyricLine line = lines[i];
+            string key = line.Text.Trim();
+            if (string.IsNullOrWhiteSpace(key) || !string.IsNullOrWhiteSpace(line.TranslatedText))
+                continue;
+
+            string cacheKey = $"{sourceLang}|{targetLanguage}|{key}";
+            if (MyMemoryCache.TryGetValue(cacheKey, out string? cached))
+            {
+                line.TranslatedText = cached;
+                continue;
+            }
+
+            try
+            {
+                string url =
+                    "https://api.mymemory.translated.net/get" +
+                    $"?q={Uri.EscapeDataString(key)}" +
+                    $"&langpair={Uri.EscapeDataString($"{sourceLang}|{targetLanguage}")}";
+
+                using HttpResponseMessage response = await Http.GetAsync(url, cancellationToken);
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    _myMemoryCooldownUntilUtc = DateTime.UtcNow + TimeSpan.FromMinutes(2);
+                    break;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                    continue;
+
+                string json = await response.Content.ReadAsStringAsync(cancellationToken);
+                using JsonDocument doc = JsonDocument.Parse(json);
+                JsonElement root = doc.RootElement;
+
+                if (root.TryGetProperty("responseStatus", out JsonElement statusEl) &&
+                    statusEl.ValueKind == JsonValueKind.Number &&
+                    statusEl.GetInt32() == 429)
+                {
+                    _myMemoryCooldownUntilUtc = DateTime.UtcNow + TimeSpan.FromMinutes(2);
+                    break;
+                }
+
+                if (!root.TryGetProperty("responseData", out JsonElement dataEl) ||
+                    !dataEl.TryGetProperty("translatedText", out JsonElement textEl) ||
+                    textEl.ValueKind != JsonValueKind.String)
+                {
+                    continue;
+                }
+
+                string translated = (textEl.GetString() ?? "").Trim();
+                if (!string.IsNullOrWhiteSpace(translated) &&
+                    !translated.StartsWith("MYMEMORY WARNING", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(translated, key, StringComparison.OrdinalIgnoreCase))
+                {
+                    line.TranslatedText = translated;
+                    if (MyMemoryCache.Count >= MaxCacheEntries)
+                        MyMemoryCache.Clear();
+                    MyMemoryCache[cacheKey] = translated;
+                }
+            }
+            catch (Exception ex) when (
+                ex is HttpRequestException ||
+                ex is OperationCanceledException ||
+                ex is JsonException)
+            {
+                // Keep UI responsive on transient errors
+            }
+        }
+    }
+
+    private static string MapScriptToLangCode(LyricScript script)
+    {
+        return script switch
+        {
+            LyricScript.Japanese => "ja",
+            LyricScript.Chinese => "zh-CN",
+            LyricScript.Korean => "ko",
+            LyricScript.Cyrillic => "ru",
+            LyricScript.Greek => "el",
+            LyricScript.Thai => "th",
+            LyricScript.Arabic => "ar",
+            LyricScript.Indic => "hi",
+            LyricScript.Hebrew => "he",
+            _ => "en"
+        };
+    }
+
+    private static async Task TranslateWithGoogleAsync(
+        IList<LyricLine> lines,
+        string targetLanguage,
+        CancellationToken cancellationToken)
+    {
         List<int> pendingIndices = new();
         for (int i = 0; i < lines.Count; i++)
         {
@@ -47,13 +184,10 @@ public static class Translator
             pendingIndices.Add(i);
         }
 
-        if (Romanizer.IsGoogleRateLimited)
-            return;
-
         const int chunkSize = 65;
         for (int offset = 0; offset < pendingIndices.Count; offset += chunkSize)
         {
-            if (cancellationToken.IsCancellationRequested)
+            if (cancellationToken.IsCancellationRequested || Romanizer.IsGoogleRateLimited)
                 break;
 
             int count = Math.Min(chunkSize, pendingIndices.Count - offset);
@@ -107,7 +241,7 @@ public static class Translator
                 ex is OperationCanceledException ||
                 ex is JsonException)
             {
-                // Ignore transient errors so lyrics stay usable
+                // Ignore transient errors so fallback can run
             }
         }
     }
@@ -131,7 +265,7 @@ public static class Translator
             content,
             cancellationToken);
 
-        if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests)
+        if (response.StatusCode == HttpStatusCode.TooManyRequests)
         {
             Romanizer.MarkGoogleRateLimited();
             return (null, null);

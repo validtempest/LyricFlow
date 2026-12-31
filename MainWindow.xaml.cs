@@ -775,7 +775,7 @@ public partial class MainWindow : Window
                 LyricsStatusText.Text = "Instrumental";
 
                 ShowMessage(
-                    "This track is marked as instrumental."
+                    "•••"
                 );
 
                 return;
@@ -812,6 +812,7 @@ public partial class MainWindow : Window
                     lyrics.WordSyncCoverage >= 0.5;
                 _currentTrackHasWordSync = hasProviderWordTiming;
 
+                int realLineCount = _lyricLines.Count;
                 if (hasProviderWordTiming)
                 {
                     AddEstimatedWordTiming(_lyricLines);
@@ -821,6 +822,8 @@ public partial class MainWindow : Window
                     foreach (LyricLine line in _lyricLines)
                         line.Words.Clear();
                 }
+
+                _lyricLines = InsertInstrumentalGapLines(_lyricLines, _backingVocalLines);
 
                 if (_lyricLines.Count > 0)
                 {
@@ -839,7 +842,7 @@ public partial class MainWindow : Window
                     }
 
                     LyricsStatusText.Text =
-                        $"{lyrics.ProviderName} · {(hasProviderWordTiming ? "Word-Synced" : "Synced")} · {_lyricLines.Count} lines";
+                        $"{lyrics.ProviderName} · {(hasProviderWordTiming ? "Word-Synced" : "Synced")} · {realLineCount} lines";
 
                     DisplayParsedLyrics();
                     UpdatePositionFromClock();
@@ -907,18 +910,20 @@ public partial class MainWindow : Window
             TextAlignment lineAlignment = resolvedAlignments[i];
             TextAlignment displayAlignment = _isCompactMode ? TextAlignment.Center : lineAlignment;
 
+            bool isDotGap = line.Text == "•••";
             TextBlock lyricText = new()
             {
-                FontSize = _lyricBaseFontSize,
-                FontWeight = FontWeights.SemiBold,
+                FontSize = isDotGap ? _lyricBaseFontSize + 6 : _lyricBaseFontSize,
+                FontWeight = isDotGap ? FontWeights.Bold : FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(
                     GetThemeColor("LyricMutedBrush")
                 ),
                 TextWrapping = TextWrapping.Wrap,
                 TextAlignment = displayAlignment,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Margin = new Thickness(8, 12, 8, 12),
-                Opacity = 0.74,
+                Margin = isDotGap ? new Thickness(8, 2, 8, 2) : new Thickness(8, 12, 8, 12),
+                Opacity = isDotGap ? 0.0 : 0.74,
+                Visibility = isDotGap ? Visibility.Collapsed : Visibility.Visible,
                 RenderTransform = CreateLyricTransform(),
                 RenderTransformOrigin = GetTransformOriginForAlignment(displayAlignment)
             };
@@ -1438,9 +1443,12 @@ public partial class MainWindow : Window
                     TextBlock? translation = i < _lyricTranslationTextBlocks.Count ? _lyricTranslationTextBlocks[i] : null;
                     int distance = _activeLyricIndex >= 0 ? Math.Abs(i - _activeLyricIndex) : 1;
 
+                    bool isDotGap = i < _lyricLines.Count && _lyricLines[i].Text == "•••";
                     if (i == _activeLyricIndex)
                     {
-                        lyric.Foreground = GetThemeBrush(_currentTrackHasWordSync ? "ActiveLyricPendingBrush" : "LyricPastBrush");
+                        if (isDotGap)
+                            lyric.Visibility = Visibility.Visible;
+                        lyric.Foreground = GetThemeBrush(_currentTrackHasWordSync || isDotGap ? "ActiveLyricPendingBrush" : "LyricPastBrush");
                         AnimateLyricLine(lyric, isActive: true, distance: 0);
                         if (roman != null)
                         {
@@ -1458,7 +1466,19 @@ public partial class MainWindow : Window
                     else
                     {
                         lyric.Foreground = GetThemeBrush("LyricMutedBrush");
-                        if (i == previousActiveIndex)
+                        if (isDotGap)
+                        {
+                            if (i == previousActiveIndex)
+                            {
+                                AnimateDotGapOut(lyric, i);
+                            }
+                            else
+                            {
+                                ResetLyricLineState(lyric, isActive: false, distance: 99);
+                                lyric.Visibility = Visibility.Collapsed;
+                            }
+                        }
+                        else if (i == previousActiveIndex)
                         {
                             AnimateLyricLine(lyric, isActive: false, distance: distance);
                         }
@@ -1506,6 +1526,93 @@ public partial class MainWindow : Window
         }
 
         UpdateBackingVocals();
+    }
+
+    private static List<LyricLine> InsertInstrumentalGapLines(
+        List<LyricLine> mainLines,
+        List<LyricLine> backingVocals)
+    {
+        if (mainLines.Count == 0)
+            return mainLines;
+
+        static bool HasBackingInGap(List<LyricLine> bgs, TimeSpan start, TimeSpan end)
+        {
+            for (int i = 0; i < bgs.Count; i++)
+            {
+                LyricLine bg = bgs[i];
+                TimeSpan bgEnd = bg.EndTimestamp > bg.Timestamp ? bg.EndTimestamp : bg.Timestamp + TimeSpan.FromSeconds(2);
+                if (bg.Timestamp < end && bgEnd > start)
+                    return true;
+            }
+            return false;
+        }
+
+        static LyricLine CreateDotGapLine(TimeSpan start, TimeSpan end)
+        {
+            TimeSpan total = end - start;
+            if (total < TimeSpan.FromSeconds(1.2))
+                total = TimeSpan.FromSeconds(1.2);
+            TimeSpan perDot = TimeSpan.FromTicks(total.Ticks / 3);
+            TimeSpan w0 = start;
+            TimeSpan w1 = start + perDot;
+            TimeSpan w2 = w1 + perDot;
+
+            return new LyricLine
+            {
+                Timestamp = start,
+                EndTimestamp = end,
+                Text = "•••",
+                Words = new List<LyricWord>
+                {
+                    new() { Timestamp = w0, Duration = perDot, Text = "•" },
+                    new() { Timestamp = w1, Duration = perDot, Text = "•" },
+                    new() { Timestamp = w2, Duration = end - w2, Text = "•" }
+                }
+            };
+        }
+
+        List<LyricLine> result = new(mainLines.Count + 4);
+
+        // Intro instrumental gap before first lyric line
+        TimeSpan firstStart = mainLines[0].Timestamp;
+        if (firstStart >= TimeSpan.FromSeconds(4.0) &&
+            !HasBackingInGap(backingVocals, TimeSpan.Zero, firstStart - TimeSpan.FromSeconds(0.5)))
+        {
+            TimeSpan gapStart = TimeSpan.FromSeconds(0.3);
+            TimeSpan gapEnd = firstStart - TimeSpan.FromSeconds(0.25);
+            if (gapEnd - gapStart >= TimeSpan.FromSeconds(2.0))
+            {
+                result.Add(CreateDotGapLine(gapStart, gapEnd));
+            }
+        }
+
+        for (int i = 0; i < mainLines.Count; i++)
+        {
+            LyricLine current = mainLines[i];
+            result.Add(current);
+
+            if (i + 1 >= mainLines.Count)
+                continue;
+
+            LyricLine next = mainLines[i + 1];
+            TimeSpan currentEnd = current.EndTimestamp > current.Timestamp
+                ? current.EndTimestamp
+                : current.Timestamp + TimeSpan.FromSeconds(4.0);
+
+            double gapSeconds = (next.Timestamp - currentEnd).TotalSeconds;
+            if (gapSeconds >= 5.5 &&
+                !HasBackingInGap(backingVocals, currentEnd, next.Timestamp - TimeSpan.FromSeconds(0.3)))
+            {
+                TimeSpan gapStart = currentEnd + TimeSpan.FromSeconds(0.5);
+                TimeSpan gapEnd = next.Timestamp - TimeSpan.FromSeconds(0.25);
+                if (gapEnd - gapStart >= TimeSpan.FromSeconds(2.5))
+                {
+                    result.Add(CreateDotGapLine(gapStart, gapEnd));
+                }
+            }
+        }
+
+        return result;
     }
 
     private static void NormalizeBackingVocalEndTimestamps(
@@ -1734,18 +1841,25 @@ public partial class MainWindow : Window
                 continue;
             }
 
-            List<int> glyphIndices = Enumerable.Range(0, chars.Count)
-                .Where(idx => !string.IsNullOrWhiteSpace(chars[idx].Text))
-                .ToList();
-            if (glyphIndices.Count == 0)
+            int glyphCount = 0;
+            for (int idx = 0; idx < chars.Count; idx++)
+            {
+                if (!string.IsNullOrWhiteSpace(chars[idx].Text))
+                    glyphCount++;
+            }
+            if (glyphCount == 0)
                 continue;
 
             const double feather = 1.6;
-            double sweepPos = progress * (glyphIndices.Count - 1 + feather);
+            double sweepPos = progress * (glyphCount - 1 + feather);
 
-            for (int i = 0; i < glyphIndices.Count; i++)
+            int glyphPos = 0;
+            for (int idx = 0; idx < chars.Count; idx++)
             {
-                double t = Math.Clamp((sweepPos - i) / feather, 0, 1);
+                if (string.IsNullOrWhiteSpace(chars[idx].Text))
+                    continue;
+
+                double t = Math.Clamp((sweepPos - glyphPos) / feather, 0, 1);
                 double eased = t * t * (3 - 2 * t);
                 Color color = eased >= 1 || progress >= 1
                     ? activeColor
@@ -1753,7 +1867,8 @@ public partial class MainWindow : Window
                         ? baseColor
                         : InterpolateColor(baseColor, activeColor, eased);
 
-                SetCharacterColor(chars[glyphIndices[i]], color);
+                SetCharacterColor(chars[idx], color);
+                glyphPos++;
             }
         }
     }
@@ -1793,12 +1908,47 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShiftLinesBelowHostSmoothly(Panel hostPanel, double fromOffsetY)
+    private void AnimateDotGapOut(TextBlock lyric, int lineIndex)
+    {
+        if (!_animationsEnabled)
+        {
+            ResetLyricLineState(lyric, isActive: false, distance: 99);
+            lyric.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        TimeSpan duration = TimeSpan.FromMilliseconds(340);
+        CubicEase easing = new() { EasingMode = EasingMode.EaseOut };
+
+        double removedHeight = lyric.ActualHeight;
+        DoubleAnimation fadeOut = new(0.0, duration) { EasingFunction = easing };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (_activeLyricIndex != lineIndex)
+            {
+                lyric.Visibility = Visibility.Collapsed;
+                if (removedHeight > 0)
+                    ShiftLinesBelowHostSmoothly(lyric, removedHeight);
+            }
+        };
+
+        lyric.BeginAnimation(UIElement.OpacityProperty, fadeOut);
+        if (lyric.RenderTransform is TransformGroup transform &&
+            transform.Children[0] is ScaleTransform scale &&
+            transform.Children[1] is TranslateTransform translate)
+        {
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.92, duration) { EasingFunction = easing });
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(0.92, duration) { EasingFunction = easing });
+            translate.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(6, duration) { EasingFunction = easing });
+        }
+    }
+
+    private void ShiftLinesBelowHostSmoothly(UIElement hostElement, double fromOffsetY)
     {
         if (!_animationsEnabled || Math.Abs(fromOffsetY) < 0.5)
             return;
 
-        int hostIdx = LyricsPanel.Children.IndexOf(hostPanel);
+        int hostIdx = LyricsPanel.Children.IndexOf(hostElement);
         if (hostIdx < 0)
             return;
 
@@ -2215,21 +2365,27 @@ public partial class MainWindow : Window
         double progress = GetWordProgress(lineIndex, wordIndex, word);
         List<Run> characters =
             _lyricCharacterRuns[lineIndex][wordIndex];
-        List<int> glyphIndices = Enumerable.Range(0, characters.Count)
-            .Where(index =>
-                !string.IsNullOrWhiteSpace(characters[index].Text))
-            .ToList();
-        if (glyphIndices.Count == 0)
+        int glyphCount = 0;
+        for (int idx = 0; idx < characters.Count; idx++)
+        {
+            if (!string.IsNullOrWhiteSpace(characters[idx].Text))
+                glyphCount++;
+        }
+        if (glyphCount == 0)
             return;
 
         Color bright = GetThemeColor("LyricPastBrush");
         Color dark = GetThemeColor("ActiveLyricPendingBrush");
         const double feather = 2.1;
-        double sweepPos = progress * (glyphIndices.Count - 1 + feather);
+        double sweepPos = progress * (glyphCount - 1 + feather);
 
-        for (int i = 0; i < glyphIndices.Count; i++)
+        int glyphPos = 0;
+        for (int idx = 0; idx < characters.Count; idx++)
         {
-            double t = Math.Clamp((sweepPos - i) / feather, 0, 1);
+            if (string.IsNullOrWhiteSpace(characters[idx].Text))
+                continue;
+
+            double t = Math.Clamp((sweepPos - glyphPos) / feather, 0, 1);
             double eased = t * t * (3 - 2 * t);
             Color color = eased >= 1 || progress >= 1
                 ? bright
@@ -2237,7 +2393,8 @@ public partial class MainWindow : Window
                     ? dark
                     : InterpolateColor(dark, bright, eased);
 
-            SetCharacterColor(characters[glyphIndices[i]], color);
+            SetCharacterColor(characters[idx], color);
+            glyphPos++;
         }
 
         if (_animationsEnabled &&
@@ -2248,9 +2405,10 @@ public partial class MainWindow : Window
             wordTransform.Children[0] is ScaleTransform wordScale &&
             wordTransform.Children[1] is TranslateTransform wordTranslate)
         {
+            bool isDotLine = _lyricLines[lineIndex].Text == "•••";
             double wordMs = word.Duration.TotalMilliseconds;
             double sustainBoost = wordMs > 0 ? Math.Clamp((wordMs - 250.0) / 700.0, 0.0, 0.65) : 0.15;
-            double maxLift = 2.2 + 1.1 * sustainBoost;
+            double maxLift = isDotLine ? 7.0 : (2.2 + 1.1 * sustainBoost);
             double maxScaleYBoost = 0.16 + 0.06 * sustainBoost;
             double maxScaleXBoost = 0.09 + 0.04 * sustainBoost;
 
@@ -2643,6 +2801,9 @@ public partial class MainWindow : Window
 
     private static double GetDepthOpacity(int distance)
     {
+        if (distance >= 99)
+            return 0.0;
+
         return distance switch
         {
             0 => 1.0,
@@ -2653,9 +2814,12 @@ public partial class MainWindow : Window
         };
     }
 
-    private static DropShadowEffect CreateActiveGlowEffect()
+    private static readonly DropShadowEffect SharedActiveGlowEffect = CreateFrozenActiveGlowEffect();
+    private static readonly Dictionary<int, BlurEffect> SharedDepthBlurs = new();
+
+    private static DropShadowEffect CreateFrozenActiveGlowEffect()
     {
-        return new DropShadowEffect
+        DropShadowEffect effect = new()
         {
             ShadowDepth = 0,
             BlurRadius = 14,
@@ -2663,15 +2827,29 @@ public partial class MainWindow : Window
             Opacity = 0.36,
             RenderingBias = RenderingBias.Performance
         };
+        effect.Freeze();
+        return effect;
+    }
+
+    private static DropShadowEffect CreateActiveGlowEffect()
+    {
+        return SharedActiveGlowEffect;
     }
 
     private static BlurEffect CreateDepthBlur(double radius)
     {
-        return new BlurEffect
+        int key = (int)Math.Round(radius * 20);
+        if (SharedDepthBlurs.TryGetValue(key, out BlurEffect? cached))
+            return cached;
+
+        BlurEffect effect = new()
         {
             Radius = radius,
             RenderingBias = RenderingBias.Performance
         };
+        effect.Freeze();
+        SharedDepthBlurs[key] = effect;
+        return effect;
     }
 
     private void AnimateLyricLine(TextBlock lyric, bool isActive, int distance = 0)
