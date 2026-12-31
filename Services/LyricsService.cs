@@ -35,6 +35,21 @@ public class LyricsService
         Timeout = TimeSpan.FromSeconds(10)
     };
 
+    private static readonly HttpClient NetEaseHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(10)
+    };
+
+    private static readonly HttpClient AmllHttp = new()
+    {
+        Timeout = TimeSpan.FromSeconds(15)
+    };
+
+    private static readonly SemaphoreSlim AmllIndexLock = new(1, 1);
+    private static List<AmllIndexEntry>? _amllIndexCache;
+    private static DateTime _amllIndexLoadedUtc = DateTime.MinValue;
+    private static readonly TimeSpan AmllIndexTtl = TimeSpan.FromHours(6);
+
     private static readonly string[] LyricsPlusMirrors =
     {
         "https://lyricsplus.prjktla.my.id",
@@ -72,6 +87,21 @@ public class LyricsService
                 "lyricflow-desktop"
             );
         }
+
+        if (NetEaseHttp.DefaultRequestHeaders.UserAgent.Count == 0)
+        {
+            NetEaseHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+            );
+            NetEaseHttp.DefaultRequestHeaders.Referrer = new Uri("https://music.163.com/");
+        }
+
+        if (AmllHttp.DefaultRequestHeaders.UserAgent.Count == 0)
+        {
+            AmllHttp.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "LyricFlow/1.0"
+            );
+        }
     }
 
     public async Task<LyricsInfo?> GetLyricsAsync(
@@ -89,69 +119,557 @@ public class LyricsService
         {
             return preferredProvider switch
             {
-                "LiriQo" => await GetLiriqoAsync(track),
-                "Better Lyrics" => await GetBetterLyricsAsync(track),
-                "LyricsPlus" => await GetLyricsPlusAsync(track),
                 "lrc.red" => await GetLrcRedAsync(track),
-                "LRCLIB" => await GetLrclibLyricsAsync(track),
+                "AMLL TTML DB" => await GetAmllTtmlDbAsync(track),
+                "Better Lyrics" => await GetBetterLyricsAsync(track),
+                "LiriQo" => await GetLiriqoAsync(track),
+                "NetEase YRC" => await GetNetEaseAsync(track),
+                "LyricsPlus" => await GetLyricsPlusAsync(track),
                 "lyrics.ovh" => await GetLyricsOvhAsync(track),
+                "LRCLIB" => await GetLrclibLyricsAsync(track),
                 _ => null
             };
         }
 
-        Task<LyricsInfo?> liriqoTask =
-            GetLiriqoAsync(track);
-        Task<LyricsInfo?> lyricsPlusTask =
-            GetLyricsPlusAsync(track);
-        Task<LyricsInfo?> betterLyricsTask =
-            GetBetterLyricsAsync(track);
         Task<LyricsInfo?> lrcRedTask =
             GetLrcRedAsync(track);
+        Task<LyricsInfo?> amllTask =
+            GetAmllTtmlDbAsync(track);
+        Task<LyricsInfo?> betterLyricsTask =
+            GetBetterLyricsAsync(track);
+        Task<LyricsInfo?> liriqoTask =
+            GetLiriqoAsync(track);
+        Task<LyricsInfo?> netEaseTask =
+            GetNetEaseAsync(track);
+        Task<LyricsInfo?> lyricsPlusTask =
+            GetLyricsPlusAsync(track);
         Task<LyricsInfo?> lrclibTask =
             GetLrclibLyricsAsync(track);
 
         await Task.WhenAll(
-            liriqoTask,
-            lyricsPlusTask,
-            betterLyricsTask,
             lrcRedTask,
+            amllTask,
+            betterLyricsTask,
+            liriqoTask,
+            netEaseTask,
+            lyricsPlusTask,
             lrclibTask);
 
-        LyricsInfo? liriqo = await liriqoTask;
-        LyricsInfo? lyricsPlus = await lyricsPlusTask;
-        LyricsInfo? betterLyrics = await betterLyricsTask;
         LyricsInfo? lrcRed = await lrcRedTask;
+        LyricsInfo? amll = await amllTask;
+        LyricsInfo? betterLyrics = await betterLyricsTask;
+        LyricsInfo? liriqo = await liriqoTask;
+        LyricsInfo? netEase = await netEaseTask;
+        LyricsInfo? lyricsPlus = await lyricsPlusTask;
         LyricsInfo? lrclib = await lrclibTask;
 
-        LyricsInfo? bestWordTimedResult = new[] { liriqo, betterLyrics, lyricsPlus, lrcRed }
+        // Priority: lrc.red -> AMLL TTML DB -> Better Lyrics -> LiriQo -> NetEase YRC -> LyricsPlus -> lyrics.ovh -> LRCLIB
+        if (lrcRed?.WordSyncCoverage > 0)
+            return lrcRed;
+
+        if (amll?.WordSyncCoverage > 0)
+            return amll;
+
+        LyricsInfo? bestWordTimedResult = new[] { betterLyrics, liriqo, netEase, lyricsPlus }
             .Where(result => result?.WordSyncCoverage > 0)
             .OrderByDescending(result => result!.WordSyncCoverage)
             .FirstOrDefault();
         if (bestWordTimedResult != null)
             return bestWordTimedResult;
 
-        if (lrclib?.IsSynced == true)
-            return lrclib;
+        if (lrcRed?.IsSynced == true)
+            return lrcRed;
 
-        if (liriqo?.IsSynced == true)
-            return liriqo;
+        if (amll?.IsSynced == true)
+            return amll;
 
         if (betterLyrics?.IsSynced == true)
             return betterLyrics;
 
-        if (lrcRed?.IsSynced == true)
-            return lrcRed;
+        if (liriqo?.IsSynced == true)
+            return liriqo;
+
+        if (netEase?.IsSynced == true)
+            return netEase;
 
         if (lyricsPlus?.IsSynced == true)
             return lyricsPlus;
 
-        if (HasLyrics(lrclib))
+        LyricsInfo? lyricsOvh = await GetLyricsOvhAsync(track);
+        if (HasLyrics(lyricsOvh))
+            return lyricsOvh;
+
+        if (lrclib?.IsSynced == true)
             return lrclib;
 
         if (HasLyrics(liriqo))
             return liriqo;
 
-        return await GetLyricsOvhAsync(track);
+        return HasLyrics(lrclib) ? lrclib : null;
+    }
+
+    private static async Task<LyricsInfo?> GetAmllTtmlDbAsync(
+        TrackInfo track)
+    {
+        try
+        {
+            List<AmllIndexEntry>? index = await GetAmllIndexAsync();
+            if (index == null || index.Count == 0)
+                return null;
+
+            string targetTitle = Normalize(track.Title);
+            string targetCoreTitle = NormalizeCoreTitle(track.Title);
+            string targetArtist = Normalize(track.Artist);
+            HashSet<string> targetVersions = VersionMarkers(track.Title);
+
+            AmllIndexEntry? match = index
+                .Select(entry => (Entry: entry, Score: ScoreAmllEntry(entry, targetTitle, targetCoreTitle, targetArtist, targetVersions)))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.Entry)
+                .FirstOrDefault();
+
+            if (match == null || string.IsNullOrWhiteSpace(match.RawLyricFile))
+                return null;
+
+            string ttmlUrl =
+                "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/raw-lyrics/" +
+                Uri.EscapeDataString(match.RawLyricFile);
+
+            using HttpResponseMessage response = await AmllHttp.GetAsync(ttmlUrl);
+            if (!response.IsSuccessStatusCode)
+                return null;
+
+            string ttml = await response.Content.ReadAsStringAsync();
+            List<LyricLine> lines = ParseTtml(ttml);
+            if (lines.Count == 0)
+                return null;
+
+            return new LyricsInfo
+            {
+                TrackName = track.Title,
+                ArtistName = track.Artist,
+                ProviderName = "AMLL TTML DB",
+                TimedLines = lines
+            };
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException ||
+            ex is TaskCanceledException ||
+            ex is JsonException ||
+            ex is XmlException)
+        {
+            return null;
+        }
+    }
+
+    private static async Task<List<AmllIndexEntry>?> GetAmllIndexAsync()
+    {
+        if (_amllIndexCache != null &&
+            DateTime.UtcNow - _amllIndexLoadedUtc < AmllIndexTtl)
+        {
+            return _amllIndexCache;
+        }
+
+        await AmllIndexLock.WaitAsync();
+        try
+        {
+            if (_amllIndexCache != null &&
+                DateTime.UtcNow - _amllIndexLoadedUtc < AmllIndexTtl)
+            {
+                return _amllIndexCache;
+            }
+
+            const string indexUrl =
+                "https://raw.githubusercontent.com/amll-dev/amll-ttml-db/refs/heads/main/metadata/raw-lyrics-index.jsonl";
+
+            using HttpResponseMessage response = await AmllHttp.GetAsync(indexUrl);
+            if (!response.IsSuccessStatusCode)
+                return _amllIndexCache;
+
+            string body = await response.Content.ReadAsStringAsync();
+            List<AmllIndexEntry> entries = new();
+
+            using StringReader reader = new(body);
+            string? line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (string.IsNullOrWhiteSpace(line))
+                    continue;
+
+                try
+                {
+                    using JsonDocument doc = JsonDocument.Parse(line);
+                    JsonElement root = doc.RootElement;
+                    if (!root.TryGetProperty("rawLyricFile", out JsonElement fileProp))
+                        continue;
+
+                    string? file = fileProp.GetString();
+                    if (string.IsNullOrWhiteSpace(file))
+                        continue;
+
+                    List<string> titles = new();
+                    List<string> artists = new();
+
+                    if (root.TryGetProperty("metadata", out JsonElement metaProp) &&
+                        metaProp.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (JsonElement pair in metaProp.EnumerateArray())
+                        {
+                            if (pair.ValueKind != JsonValueKind.Array || pair.GetArrayLength() < 2)
+                                continue;
+
+                            string? key = pair[0].GetString();
+                            JsonElement values = pair[1];
+                            if (values.ValueKind != JsonValueKind.Array)
+                                continue;
+
+                            if (key == "musicName")
+                            {
+                                foreach (JsonElement v in values.EnumerateArray())
+                                {
+                                    string? s = v.GetString();
+                                    if (!string.IsNullOrWhiteSpace(s))
+                                        titles.Add(s);
+                                }
+                            }
+                            else if (key == "artists")
+                            {
+                                foreach (JsonElement v in values.EnumerateArray())
+                                {
+                                    string? s = v.GetString();
+                                    if (!string.IsNullOrWhiteSpace(s))
+                                        artists.Add(s);
+                                }
+                            }
+                        }
+                    }
+
+                    if (titles.Count > 0 && artists.Count > 0)
+                    {
+                        entries.Add(new AmllIndexEntry(file, titles, artists));
+                    }
+                }
+                catch (JsonException)
+                {
+                    // Skip malformed index lines
+                }
+            }
+
+            if (entries.Count > 0)
+            {
+                _amllIndexCache = entries;
+                _amllIndexLoadedUtc = DateTime.UtcNow;
+            }
+
+            return _amllIndexCache;
+        }
+        finally
+        {
+            AmllIndexLock.Release();
+        }
+    }
+
+    private static int ScoreAmllEntry(
+        AmllIndexEntry entry,
+        string targetTitle,
+        string targetCoreTitle,
+        string targetArtist,
+        HashSet<string> targetVersions)
+    {
+        bool exactTitle = entry.Titles.Any(t => Normalize(t) == targetTitle);
+        bool coreTitle = entry.Titles.Any(t =>
+            NormalizeCoreTitle(t) == targetCoreTitle &&
+            VersionMarkers(t).SetEquals(targetVersions));
+
+        if (!exactTitle && !coreTitle)
+            return 0;
+
+        bool artistMatch = entry.Artists.Any(a =>
+        {
+            string na = Normalize(a);
+            return !string.IsNullOrEmpty(na) &&
+                   !string.IsNullOrEmpty(targetArtist) &&
+                   (na == targetArtist || targetArtist.Contains(na) || na.Contains(targetArtist));
+        });
+
+        if (!artistMatch)
+            return 0;
+
+        return exactTitle ? 10 : 6;
+    }
+
+    private sealed record AmllIndexEntry(
+        string RawLyricFile,
+        List<string> Titles,
+        List<string> Artists);
+
+    private static async Task<LyricsInfo?> GetNetEaseAsync(
+        TrackInfo track)
+    {
+        try
+        {
+            string query = $"{track.Title} {track.Artist}";
+            using FormUrlEncodedContent body = new(new[]
+            {
+                new KeyValuePair<string, string>("s", query),
+                new KeyValuePair<string, string>("type", "1"),
+                new KeyValuePair<string, string>("limit", "5")
+            });
+
+            using HttpResponseMessage searchResponse =
+                await NetEaseHttp.PostAsync("https://music.163.com/api/cloudsearch/pc", body);
+            if (!searchResponse.IsSuccessStatusCode)
+                return null;
+
+            string searchJson = await searchResponse.Content.ReadAsStringAsync();
+            NetEaseSearchResponse? search =
+                JsonSerializer.Deserialize<NetEaseSearchResponse>(searchJson, JsonOptions);
+
+            List<NetEaseSong>? songs = search?.Result?.Songs;
+            if (songs == null || songs.Count == 0)
+                return null;
+
+            NetEaseSong? bestSong = songs
+                .Select(song => (Song: song, Score: ScoreNetEaseSong(song, track)))
+                .Where(x => x.Score > 0)
+                .OrderByDescending(x => x.Score)
+                .Select(x => x.Song)
+                .FirstOrDefault();
+
+            if (bestSong == null || bestSong.Id <= 0)
+                return null;
+
+            string lyricUrl =
+                $"https://music.163.com/api/song/lyric/v1?id={bestSong.Id}&cp=false&tv=0&lv=0&rv=0&kv=0&yv=0&ytv=0&yrv=0";
+
+            using HttpResponseMessage lyricResponse = await NetEaseHttp.GetAsync(lyricUrl);
+            if (!lyricResponse.IsSuccessStatusCode)
+                return null;
+
+            string lyricJson = await lyricResponse.Content.ReadAsStringAsync();
+            NetEaseLyricResponse? payload =
+                JsonSerializer.Deserialize<NetEaseLyricResponse>(lyricJson, JsonOptions);
+
+            string? yrc = payload?.Yrc?.Lyric;
+            if (!string.IsNullOrWhiteSpace(yrc))
+            {
+                List<LyricLine> yrcLines = ParseYrc(yrc);
+                if (yrcLines.Count > 0)
+                {
+                    AttachLrcRomanization(yrcLines, payload?.Romalrc?.Lyric);
+                    return new LyricsInfo
+                    {
+                        TrackName = bestSong.Name ?? track.Title,
+                        ArtistName = bestSong.Ar?.FirstOrDefault()?.Name ?? track.Artist,
+                        ProviderName = "NetEase YRC",
+                        TimedLines = yrcLines
+                    };
+                }
+            }
+
+            string? lrc = payload?.Lrc?.Lyric;
+            if (!string.IsNullOrWhiteSpace(lrc))
+            {
+                List<LyricLine> lrcLines = new LrcParser().Parse(lrc);
+                if (lrcLines.Count > 0)
+                {
+                    AttachLrcRomanization(lrcLines, payload?.Romalrc?.Lyric);
+                    return new LyricsInfo
+                    {
+                        TrackName = bestSong.Name ?? track.Title,
+                        ArtistName = bestSong.Ar?.FirstOrDefault()?.Name ?? track.Artist,
+                        ProviderName = "NetEase",
+                        SyncedLyrics = lrc,
+                        TimedLines = lrcLines
+                    };
+                }
+            }
+
+            return null;
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException ||
+            ex is TaskCanceledException ||
+            ex is JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static int ScoreNetEaseSong(NetEaseSong song, TrackInfo track)
+    {
+        string songTitle = song.Name ?? "";
+        string targetCore = NormalizeCoreTitle(track.Title);
+        string songCore = NormalizeCoreTitle(songTitle);
+
+        int score = 0;
+        if (Normalize(songTitle) == Normalize(track.Title))
+            score += 6;
+        else if (!string.IsNullOrEmpty(targetCore) && songCore == targetCore)
+            score += 4;
+        else
+            return 0;
+
+        string targetArtist = Normalize(track.Artist);
+        bool artistMatch = (song.Ar ?? new()).Any(a =>
+        {
+            string na = Normalize(a.Name ?? "");
+            return !string.IsNullOrEmpty(na) &&
+                   !string.IsNullOrEmpty(targetArtist) &&
+                   (na == targetArtist || targetArtist.Contains(na) || na.Contains(targetArtist));
+        });
+
+        if (!artistMatch)
+            return 0;
+
+        score += 4;
+
+        if (!VersionMarkers(songTitle).SetEquals(VersionMarkers(track.Title)))
+            score -= 3;
+
+        if (track.Duration > TimeSpan.Zero && song.Dt > 0)
+        {
+            double diffSec = Math.Abs(song.Dt / 1000.0 - track.Duration.TotalSeconds);
+            if (diffSec <= 5) score += 3;
+            else if (diffSec <= 15) score += 1;
+            else if (diffSec > 25) return 0;
+        }
+
+        return score;
+    }
+
+    private static List<LyricLine> ParseYrc(string content)
+    {
+        List<LyricLine> lines = new();
+        Regex lineRegex = new(@"^\[(?<start>\d+),(?<dur>\d+)\](?<rest>.*)$");
+        Regex wordRegex = new(@"\((?<start>\d+),(?<dur>\d+),\d+\)(?<text>[^(]*)");
+
+        using StringReader reader = new(content);
+        string? rawLine;
+        while ((rawLine = reader.ReadLine()) != null)
+        {
+            string trimmed = rawLine.Trim();
+            if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("{", StringComparison.Ordinal))
+                continue;
+
+            Match lineMatch = lineRegex.Match(trimmed);
+            if (!lineMatch.Success)
+                continue;
+
+            if (!long.TryParse(lineMatch.Groups["start"].Value, out long lineStartMs) ||
+                !long.TryParse(lineMatch.Groups["dur"].Value, out long lineDurMs))
+            {
+                continue;
+            }
+
+            string rest = lineMatch.Groups["rest"].Value;
+            List<LyricWord> words = new();
+
+            foreach (Match wordMatch in wordRegex.Matches(rest))
+            {
+                if (!long.TryParse(wordMatch.Groups["start"].Value, out long wStartMs) ||
+                    !long.TryParse(wordMatch.Groups["dur"].Value, out long wDurMs))
+                {
+                    continue;
+                }
+
+                string wText = wordMatch.Groups["text"].Value;
+                if (string.IsNullOrEmpty(wText))
+                    continue;
+
+                words.Add(new LyricWord
+                {
+                    Timestamp = TimeSpan.FromMilliseconds(wStartMs),
+                    Duration = wDurMs > 0 ? TimeSpan.FromMilliseconds(wDurMs) : TimeSpan.Zero,
+                    Text = wText
+                });
+            }
+
+            string fullText = string.Concat(words.Select(w => w.Text)).Trim();
+            if (string.IsNullOrWhiteSpace(fullText))
+                continue;
+
+            TimeSpan start = TimeSpan.FromMilliseconds(lineStartMs);
+            TimeSpan end = lineDurMs > 0
+                ? start + TimeSpan.FromMilliseconds(lineDurMs)
+                : TimeSpan.Zero;
+
+            lines.Add(new LyricLine
+            {
+                Timestamp = start,
+                EndTimestamp = end,
+                Text = fullText,
+                Words = words
+            });
+        }
+
+        return lines
+            .OrderBy(l => l.Timestamp)
+            .ToList();
+    }
+
+    private sealed class NetEaseSearchResponse
+    {
+        public NetEaseSearchResult? Result { get; set; }
+    }
+
+    private sealed class NetEaseSearchResult
+    {
+        public List<NetEaseSong>? Songs { get; set; }
+    }
+
+    private sealed class NetEaseSong
+    {
+        public long Id { get; set; }
+        public string? Name { get; set; }
+        public long Dt { get; set; }
+        public List<NetEaseArtist>? Ar { get; set; }
+    }
+
+    private sealed class NetEaseArtist
+    {
+        public string? Name { get; set; }
+    }
+
+    private static void AttachLrcRomanization(
+        List<LyricLine> lines,
+        string? romalrc)
+    {
+        if (lines.Count == 0 || string.IsNullOrWhiteSpace(romalrc))
+            return;
+
+        List<LyricLine> romanLines = new LrcParser().Parse(romalrc);
+        if (romanLines.Count == 0)
+            return;
+
+        foreach (LyricLine line in lines)
+        {
+            if (line.IsBackingVocal || !string.IsNullOrWhiteSpace(line.RomanizedText))
+                continue;
+
+            LyricLine? bestMatch = romanLines
+                .Where(r => Math.Abs((r.Timestamp - line.Timestamp).TotalMilliseconds) <= 800)
+                .OrderBy(r => Math.Abs((r.Timestamp - line.Timestamp).TotalMilliseconds))
+                .FirstOrDefault();
+
+            if (bestMatch != null && !string.IsNullOrWhiteSpace(bestMatch.Text))
+            {
+                line.RomanizedText = bestMatch.Text.Trim();
+            }
+        }
+    }
+
+    private sealed class NetEaseLyricResponse
+    {
+        public NetEaseLyricData? Lrc { get; set; }
+        public NetEaseLyricData? Yrc { get; set; }
+        public NetEaseLyricData? Romalrc { get; set; }
+    }
+
+    private sealed class NetEaseLyricData
+    {
+        public string? Lyric { get; set; }
     }
 
     private static async Task<LyricsInfo?> GetLiriqoAsync(
@@ -300,6 +818,7 @@ public class LyricsService
                 EndTimestamp = end,
                 Text = text,
                 IsBackingVocal = source.IsBackground == true,
+                Agent = (source.Agent ?? "").Trim(),
                 Words = words
             });
         }
@@ -446,6 +965,7 @@ public class LyricsService
         using XmlReader xmlReader = XmlReader.Create(stringReader, settings);
         XDocument document = XDocument.Load(xmlReader);
         List<LyricLine> lines = new();
+        List<(TimeSpan Timestamp, string Text)> romanEntries = new();
 
         foreach (XElement paragraph in document
                      .Descendants()
@@ -457,8 +977,16 @@ public class LyricsService
                 ParseTtmlTime(paragraph.Attribute("end")?.Value);
 
             string? paragraphRole = GetTtmlRole(paragraph);
-            if (paragraphRole is "x-translation" or "x-roman")
+            if (paragraphRole == "x-translation")
                 continue;
+
+            if (paragraphRole == "x-roman")
+            {
+                string roman = CollectTtmlText(paragraph, allowBackingRole: true).Trim();
+                if (!string.IsNullOrWhiteSpace(roman) && lineTimestamp.HasValue)
+                    romanEntries.Add((lineTimestamp.Value, roman));
+                continue;
+            }
 
             bool isParagraphBg = paragraphRole == "x-bg";
             List<LyricWord> words = new();
@@ -476,12 +1004,14 @@ public class LyricsService
                     (words.Count > 0 ? words[0].Timestamp : TimeSpan.Zero);
                 TimeSpan end = ResolveTtmlEndTimestamp(start, lineEndTimestamp, words);
 
+                string? agent = GetTtmlAgent(paragraph);
                 lines.Add(new LyricLine
                 {
                     Timestamp = start,
                     EndTimestamp = end,
                     Text = text,
                     IsBackingVocal = isParagraphBg,
+                    Agent = agent ?? "",
                     Words = words
                 });
             }
@@ -497,6 +1027,19 @@ public class LyricsService
             }
         }
 
+        foreach ((TimeSpan romanTime, string romanText) in romanEntries)
+        {
+            LyricLine? target = lines
+                .Where(l => !l.IsBackingVocal &&
+                            string.IsNullOrWhiteSpace(l.RomanizedText) &&
+                            Math.Abs((l.Timestamp - romanTime).TotalMilliseconds) <= 500)
+                .OrderBy(l => Math.Abs((l.Timestamp - romanTime).TotalMilliseconds))
+                .FirstOrDefault();
+
+            if (target != null)
+                target.RomanizedText = romanText;
+        }
+
         return lines
             .OrderBy(line => line.Timestamp)
             .ThenBy(line => line.IsBackingVocal)
@@ -508,6 +1051,14 @@ public class LyricsService
         return element.Attributes()
             .FirstOrDefault(attribute => attribute.Name.LocalName == "role")
             ?.Value;
+    }
+
+    private static string? GetTtmlAgent(XElement element)
+    {
+        return element.Attributes()
+            .FirstOrDefault(attribute => attribute.Name.LocalName == "agent")
+            ?.Value
+            ?.Trim();
     }
 
     private static TimeSpan ResolveTtmlEndTimestamp(
@@ -568,6 +1119,7 @@ public class LyricsService
                         EndTimestamp = end,
                         Text = text,
                         IsBackingVocal = true,
+                        Agent = GetTtmlAgent(child) ?? GetTtmlAgent(element) ?? "",
                         Words = words
                     });
                 }
@@ -695,15 +1247,11 @@ public class LyricsService
                     {
                         TimeSpan? endTimestamp =
                             ParseTtmlTime(child.Attribute("end")?.Value);
+                        TimeSpan duration = endTimestamp > timestamp
+                            ? endTimestamp.Value - timestamp.Value
+                            : TimeSpan.Zero;
 
-                        words.Add(new LyricWord
-                        {
-                            Timestamp = timestamp.Value,
-                            Duration = endTimestamp > timestamp
-                                ? endTimestamp.Value - timestamp.Value
-                                : TimeSpan.Zero,
-                            Text = child.Value
-                        });
+                        AddTtmlWordOrSubdivideCjk(words, child.Value, timestamp.Value, duration);
                     }
                 }
                 else
@@ -721,6 +1269,66 @@ public class LyricsService
                 words[^1].Text += value;
             }
         }
+    }
+
+    private static void AddTtmlWordOrSubdivideCjk(
+        List<LyricWord> words,
+        string rawText,
+        TimeSpan start,
+        TimeSpan duration)
+    {
+        string trimmed = rawText.Trim();
+        int cjkCount = trimmed.Count(IsCjkOrKanaOrHangul);
+
+        // Some providers (e.g. lrc.red for Chinese tracks) wrap an entire CJK clause
+        // in one <span>; split it proportionally per character for smooth word-sync.
+        if (duration > TimeSpan.Zero && cjkCount >= 2 && !trimmed.Contains(' '))
+        {
+            List<string> elements = new();
+            TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(trimmed);
+            while (enumerator.MoveNext())
+            {
+                elements.Add((string)enumerator.Current!);
+            }
+
+            if (elements.Count >= 2)
+            {
+                long tickPerChar = duration.Ticks / elements.Count;
+                for (int i = 0; i < elements.Count; i++)
+                {
+                    TimeSpan charStart = start + TimeSpan.FromTicks(tickPerChar * i);
+                    TimeSpan charDur = i == elements.Count - 1
+                        ? (start + duration) - charStart
+                        : TimeSpan.FromTicks(tickPerChar);
+                    words.Add(new LyricWord
+                    {
+                        Timestamp = charStart,
+                        Duration = charDur > TimeSpan.Zero ? charDur : TimeSpan.Zero,
+                        Text = elements[i]
+                    });
+                }
+
+                string trailing = rawText[rawText.TrimEnd().Length..];
+                if (trailing.Length > 0 && words.Count > 0)
+                    words[^1].Text += trailing;
+                return;
+            }
+        }
+
+        words.Add(new LyricWord
+        {
+            Timestamp = start,
+            Duration = duration,
+            Text = rawText
+        });
+    }
+
+    private static bool IsCjkOrKanaOrHangul(char c)
+    {
+        return c is (>= '\u4E00' and <= '\u9FFF')
+                 or (>= '\u3400' and <= '\u4DBF')
+                 or (>= '\u3040' and <= '\u30FF')
+                 or (>= '\uAC00' and <= '\uD7A3');
     }
 
     private static TimeSpan? ParseTtmlTime(string? value)
@@ -1268,6 +1876,7 @@ public class LyricsService
         public bool? IsCue { get; set; }
         public bool? IsInstrumental { get; set; }
         public bool? IsBackground { get; set; }
+        public string? Agent { get; set; }
     }
 
     private sealed class LiriqoWord

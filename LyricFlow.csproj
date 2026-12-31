@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -12,6 +12,21 @@
   <ItemGroup>
     <None Remove="icon.ico" />
     <Resource Include="icon.ico" />
+    <None Remove="logo.png" />
+    <Resource Include="logo.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CingZeoi.ChinesePinyinConverter" Version="1.0.0" />
+    <PackageReference Include="Kawazu" Version="1.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(NuGetPackageRoot)libnmecab.ipadicbin\0.10.0\content\IpaDic\*">
+      <Link>IpaDic\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </None>
   </ItemGroup>
 
 </Project>

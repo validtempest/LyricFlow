@@ -12,6 +12,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using LyricFlow.Models;
@@ -42,14 +43,21 @@ public partial class MainWindow : Window
     private List<LyricLine> _backingVocalLines = new();
     private readonly Dictionary<LyricLine, BackingVocalVisual> _activeBackingVocalVisuals = new();
     private readonly List<TextBlock> _lyricTextBlocks = new();
+    private readonly List<TextBlock?> _lyricRomanTextBlocks = new();
+    private readonly List<TextBlock?> _lyricTranslationTextBlocks = new();
+    private readonly List<List<Run>?> _lyricRomanCharacterRuns = new();
+    private readonly List<TextAlignment> _lyricAlignments = new();
     private readonly List<StackPanel> _lineBackingPanels = new();
     private readonly List<List<List<Run>>> _lyricCharacterRuns = new();
-    private readonly ObservableCollection<TrackInfo> _historyTracks = new();
+    private readonly List<List<TextBlock?>> _lyricWordContainers = new();
     private readonly ScaleTransform _albumArtScale = new();
 
     private bool _animationsEnabled = true;
     private bool _centerActiveLyrics = true;
     private bool _alwaysOnTopEnabled = true;
+    private bool _romanizationEnabled = true;
+    private bool _translationEnabled;
+    private bool _currentTrackHasWordSync;
     private bool _isCompactMode;
     private bool _syncingSettings;
     private double _defaultWindowWidth = 1120;
@@ -57,7 +65,7 @@ public partial class MainWindow : Window
     private double _defaultWindowLeft;
     private double _defaultWindowTop;
     private WindowState _defaultWindowState = WindowState.Normal;
-    private double _lyricBaseFontSize = 20;
+    private double _lyricBaseFontSize = 30;
     private string _selectedProvider = "Auto";
     private TimeSpan _lyricOffset = TimeSpan.Zero;
     private TrackInfo? _currentTrack;
@@ -66,6 +74,22 @@ public partial class MainWindow : Window
     private TimeSpan _positionAtLastSync = TimeSpan.Zero;
     private TimeSpan _currentDuration = TimeSpan.Zero;
     private TimeSpan _lastFrameTime = TimeSpan.Zero;
+    private TimeSpan _lastMouseMoveTime = TimeSpan.Zero;
+    private bool _controlsDimmed;
+    private static readonly System.Windows.Media.Effects.DropShadowEffect ActiveLyricGlow = CreateActiveLyricGlow();
+
+    private static System.Windows.Media.Effects.DropShadowEffect CreateActiveLyricGlow()
+    {
+        var effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(101, 242, 202),
+            BlurRadius = 18,
+            ShadowDepth = 0,
+            Opacity = 0.28
+        };
+        effect.Freeze();
+        return effect;
+    }
     private int _activeLyricIndex = -1;
     private int _activeWordLineIndex = -1;
     private int _activeWordIndex = -1;
@@ -80,16 +104,17 @@ public partial class MainWindow : Window
         SidebarAnimationsCheckBox.IsChecked = true;
         SidebarCenterCheckBox.IsChecked = true;
         SidebarAlwaysOnTopCheckBox.IsChecked = true;
+        SidebarRomanizeCheckBox.IsChecked = true;
+        SidebarTranslateCheckBox.IsChecked = false;
         ApplyTopmostState();
         AlbumArtImage.RenderTransform = _albumArtScale;
         AlbumArtImage.RenderTransformOrigin = new Point(0.5, 0.5);
-        HistoryTrackList.ItemsSource = _historyTracks;
         LyricsScrollViewer.SizeChanged += LyricsScrollViewer_SizeChanged;
         TimelineTrackGrid.SizeChanged += (_, _) => UpdateTimelineBar();
         Loaded += MainWindow_Loaded;
         Closed += MainWindow_Closed;
         StateChanged += MainWindow_StateChanged;
-        ShowPage("NowPlaying");
+        MouseMove += MainWindow_MouseMove;
     }
 
     private void CompactModeButton_Click(object sender, RoutedEventArgs e)
@@ -130,19 +155,13 @@ public partial class MainWindow : Window
             _defaultWindowLeft = Left;
             _defaultWindowTop = Top;
 
-            ShowPage("NowPlaying");
-
+    
             TitleBarBorder.Visibility = Visibility.Collapsed;
-            LeftSidebarBorder.Visibility = Visibility.Collapsed;
-            TopHeaderBar.Visibility = Visibility.Collapsed;
             TrackCardBorder.Visibility = Visibility.Collapsed;
             StageHeaderDock.Visibility = Visibility.Collapsed;
-            LyricsProviderText.Visibility = Visibility.Collapsed;
-            FooterBarBorder.Visibility = Visibility.Collapsed;
 
             TrackCardColumn.Width = new GridLength(0);
-            SidebarColumn.Width = new GridLength(0);
-            MainContentGrid.Margin = new Thickness(12);
+            MainContentGrid.Margin = new Thickness(18, 14, 18, 14);
             CompactHeaderBar.Visibility = Visibility.Visible;
 
             MinWidth = 360;
@@ -155,16 +174,11 @@ public partial class MainWindow : Window
             CompactHeaderBar.Visibility = Visibility.Collapsed;
 
             TitleBarBorder.Visibility = Visibility.Visible;
-            LeftSidebarBorder.Visibility = Visibility.Visible;
-            TopHeaderBar.Visibility = Visibility.Visible;
             TrackCardBorder.Visibility = Visibility.Visible;
             StageHeaderDock.Visibility = Visibility.Visible;
-            LyricsProviderText.Visibility = Visibility.Visible;
-            FooterBarBorder.Visibility = Visibility.Visible;
 
-            SidebarColumn.Width = new GridLength(246);
-            TrackCardColumn.Width = new GridLength(330);
-            MainContentGrid.Margin = new Thickness(20, 14, 20, 16);
+            TrackCardColumn.Width = new GridLength(348);
+            MainContentGrid.Margin = new Thickness(36, 12, 36, 24);
 
             MinWidth = 900;
             MinHeight = 640;
@@ -177,6 +191,20 @@ public partial class MainWindow : Window
             }
             if (_defaultWindowState == WindowState.Maximized)
                 WindowState = WindowState.Maximized;
+        }
+
+        for (int i = 0; i < _lyricTextBlocks.Count; i++)
+        {
+            TextBlock lyric = _lyricTextBlocks[i];
+            TextAlignment align = compact
+                ? TextAlignment.Center
+                : (i < _lyricAlignments.Count ? _lyricAlignments[i] : TextAlignment.Left);
+            lyric.TextAlignment = align;
+            lyric.RenderTransformOrigin = GetTransformOriginForAlignment(align);
+            if (i < _lyricRomanTextBlocks.Count && _lyricRomanTextBlocks[i] is TextBlock roman)
+                roman.TextAlignment = align;
+            if (i < _lyricTranslationTextBlocks.Count && _lyricTranslationTextBlocks[i] is TextBlock translation)
+                translation.TextAlignment = align;
         }
 
         ApplyTopmostState();
@@ -207,11 +235,14 @@ public partial class MainWindow : Window
 
     private void MainWindow_StateChanged(object? sender, EventArgs e)
     {
-        MaximizeButton.Content = WindowState == WindowState.Maximized
-            ? "❐"
-            : "□";
+        bool maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Content = new System.Windows.Shapes.Path
+        {
+            Data = Geometry.Parse(maximized ? "M 3,1 L 11,1 11,9 M 1,3 L 9,3 9,11 1,11 Z" : "M 1,1 L 11,1 11,11 1,11 Z"),
+            Stroke = new SolidColorBrush(Color.FromRgb(215, 210, 229)),
+            StrokeThickness = 1
+        };
     }
-
     private async void MainWindow_Loaded(
         object sender,
         RoutedEventArgs e)
@@ -237,9 +268,9 @@ public partial class MainWindow : Window
 
             await CheckSpotifyAsync();
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            FooterStatusText.Text = ex.Message;
+            PlaybackBadgeText.Text = "Detection error";
         }
     }
 
@@ -272,105 +303,43 @@ public partial class MainWindow : Window
         {
             StepScrollAnimation(dt);
         }
-    }
 
-    private void NowPlayingButton_Click(object sender, RoutedEventArgs e)
-    {
-        ShowPage("NowPlaying");
-    }
-
-    private void SearchButton_Click(object sender, RoutedEventArgs e)
-    {
-        ShowPage("Search");
-        SearchTitleTextBox.Focus();
-    }
-
-    private void HistoryButton_Click(object sender, RoutedEventArgs e)
-    {
-        UpdateHistoryStatus();
-        ShowPage("History");
-    }
-
-    private void ShowPage(string page)
-    {
-        NowPlayingPage.Visibility = page == "NowPlaying"
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        SearchPage.Visibility = page == "Search"
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-        HistoryPage.Visibility = page == "History"
-            ? Visibility.Visible
-            : Visibility.Collapsed;
-
-        HeaderTitleText.Text = page switch
+        // Gentle ambient drift runs at low cost on BitmapCache backdrop
+        if (_animationsEnabled)
         {
-            "Search" => "Search",
-            "History" => "History",
-            _ => "Now Playing"
-        };
-        HeaderSubtitleText.Text = page switch
+            double t = now.TotalSeconds;
+            AmbientWarmTransform.X = Math.Sin(t * 0.18) * 32;
+            AmbientWarmTransform.Y = Math.Cos(t * 0.14) * 22;
+            AmbientTealTransform.X = Math.Cos(t * 0.15) * 36;
+            AmbientTealTransform.Y = Math.Sin(t * 0.12) * 20;
+            AmbientIndigoTransform.X = Math.Sin(t * 0.13 + 1.4) * 28;
+            AmbientIndigoTransform.Y = Math.Cos(t * 0.16 + 0.8) * 24;
+        }
+
+        bool shouldDim = !_isCompactMode && _isTrackPlaying &&
+                         (now - _lastMouseMoveTime).TotalSeconds > 3.0;
+        if (shouldDim != _controlsDimmed)
         {
-            "Search" => "Find lyrics for any song",
-            "History" => "Recently detected tracks",
-            _ => "Your music, your lyrics"
-        };
-
-        SetNavigationButton(NowPlayingNavButton, page == "NowPlaying");
-        SetNavigationButton(SearchNavButton, page == "Search");
-        SetNavigationButton(HistoryNavButton, page == "History");
-
-        FooterStatusText.Text = page == "NowPlaying"
-            ? "Ready"
-            : page;
-    }
-
-    private static void SetNavigationButton(Button button, bool isActive)
-    {
-        button.SetResourceReference(
-            Control.BackgroundProperty,
-            isActive ? "AccentSurfaceBrush" : "TransparentBrush"
-        );
-        button.SetResourceReference(
-            Control.ForegroundProperty,
-            isActive ? "AccentForegroundBrush" : "MutedForegroundBrush"
-        );
-    }
-
-    private async void QuickSearchTextBox_KeyDown(
-        object sender,
-        System.Windows.Input.KeyEventArgs e)
-    {
-        if (e.Key != System.Windows.Input.Key.Enter)
-            return;
-
-        string query = QuickSearchTextBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(query))
-            return;
-
-        string[] parts = query.Split(
-            new[] { " - " },
-            2,
-            StringSplitOptions.TrimEntries
-        );
-        SearchTitleTextBox.Text = parts[0];
-        SearchArtistTextBox.Text = parts.Length > 1
-            ? parts[1]
-            : _currentTrack?.Artist ?? "";
-        ShowPage("Search");
-        if (!string.IsNullOrWhiteSpace(SearchTitleTextBox.Text) &&
-            !string.IsNullOrWhiteSpace(SearchArtistTextBox.Text))
-        {
-            await SearchLyricsInSearchPageAsync(
-                SearchTitleTextBox.Text,
-                SearchArtistTextBox.Text
+            _controlsDimmed = shouldDim;
+            StageHeaderDock.BeginAnimation(
+                UIElement.OpacityProperty,
+                new DoubleAnimation(shouldDim ? 0.18 : 1.0, TimeSpan.FromMilliseconds(320))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                }
             );
         }
-        else
-        {
-            SearchArtistTextBox.Focus();
-        }
     }
+
+    private void MainWindow_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        _lastMouseMoveTime = _frameClock.Elapsed;
+    }
+
+
+
+
+
 
     private async void ResyncLyricsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -380,20 +349,20 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ManualSearchButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_currentTrack != null)
-        {
-            SearchTitleTextBox.Text = _currentTrack.Title;
-            SearchArtistTextBox.Text = _currentTrack.Artist;
-        }
-        ShowPage("Search");
-        SearchTitleTextBox.Focus();
-    }
 
     private void AutoScrollPillButton_Click(object sender, RoutedEventArgs e)
     {
-        SidebarCenterCheckBox.IsChecked = !_centerActiveLyrics;
+        _centerActiveLyrics = !_centerActiveLyrics;
+        SidebarCenterCheckBox.IsChecked = _centerActiveLyrics;
+        AutoScrollPillText.Text = _centerActiveLyrics ? "Follow on" : "Follow off";
+        if (!_centerActiveLyrics)
+        {
+            _isScrollAnimating = false;
+        }
+        else
+        {
+            CenterActiveLyric();
+        }
     }
 
     private void CenterActiveButton_Click(object sender, RoutedEventArgs e)
@@ -405,18 +374,59 @@ public partial class MainWindow : Window
     {
         _lyricBaseFontSize = _lyricBaseFontSize switch
         {
-            < 20 => 20,
-            < 23 => 23,
-            _ => 18
+            < 36 => 36,
+            < 42 => 42,
+            _ => 30
         };
 
         foreach (TextBlock lyric in _lyricTextBlocks)
             lyric.FontSize = _lyricBaseFontSize;
 
+        foreach (List<TextBlock?> lineWords in _lyricWordContainers)
+        {
+            foreach (TextBlock? wordBlock in lineWords)
+            {
+                if (wordBlock != null)
+                    wordBlock.FontSize = _lyricBaseFontSize;
+            }
+        }
+
+        foreach (TextBlock? roman in _lyricRomanTextBlocks)
+        {
+            if (roman != null)
+                roman.FontSize = GetRomanFontSize();
+        }
+
+        foreach (TextBlock? translation in _lyricTranslationTextBlocks)
+        {
+            if (translation != null)
+                translation.FontSize = GetTranslationFontSize();
+        }
+
         foreach (BackingVocalVisual visual in _activeBackingVocalVisuals.Values)
+        {
             visual.TextBlock.FontSize = Math.Max(13, _lyricBaseFontSize - 6);
+            if (visual.RomanTextBlock != null)
+                visual.RomanTextBlock.FontSize = GetBackingRomanFontSize();
+        }
 
         CenterActiveLyric();
+    }
+
+    private void ProviderComboBox_DropDownOpened(
+        object sender,
+        EventArgs e)
+    {
+        if (ActualHeight <= 0 || ProviderComboBox.ActualHeight <= 0)
+            return;
+
+        Point comboBottom = ProviderComboBox.TranslatePoint(
+            new Point(0, ProviderComboBox.ActualHeight),
+            this
+        );
+
+        double availableBelow = ActualHeight - comboBottom.Y - 32;
+        ProviderComboBox.MaxDropDownHeight = Math.Max(90, availableBelow);
     }
 
     private async void ProviderComboBox_SelectionChanged(
@@ -488,146 +498,11 @@ public partial class MainWindow : Window
         };
     }
 
-    private async void SearchLyricsButton_Click(
-        object sender,
-        RoutedEventArgs e)
-    {
-        await SearchLyricsInSearchPageAsync(
-            SearchTitleTextBox.Text,
-            SearchArtistTextBox.Text
-        );
-    }
 
-    private async Task SearchLyricsInSearchPageAsync(
-        string title,
-        string artist)
-    {
-        title = title.Trim();
-        artist = artist.Trim();
 
-        if (string.IsNullOrWhiteSpace(title) ||
-            string.IsNullOrWhiteSpace(artist))
-        {
-            SearchLyricsStatusText.Text =
-                "Enter both a song title and artist.";
-            SearchLyricsResultText.Text = "";
-            return;
-        }
 
-        SearchLyricsButton.IsEnabled = false;
-        SearchLyricsStatusText.Text = "Searching lyric providers...";
-        SearchLyricsResultText.Text = "";
 
-        try
-        {
-            LyricsInfo? lyrics = await _lyricsService.GetLyricsAsync(
-                new TrackInfo
-                {
-                    Title = title,
-                    Artist = artist
-                }
-            );
 
-            if (lyrics == null)
-            {
-                SearchLyricsStatusText.Text = "Lyrics not found.";
-                return;
-            }
-
-            SearchLyricsStatusText.Text =
-                $"Found via {lyrics.ProviderName}.";
-
-            if (lyrics.IsInstrumental)
-            {
-                SearchLyricsResultText.Text =
-                    "This track is marked as instrumental.";
-            }
-            else if (lyrics.TimedLines.Count > 0)
-            {
-                SearchLyricsResultText.Text = string.Join(
-                    Environment.NewLine,
-                    lyrics.TimedLines.Select(line => line.Text)
-                );
-            }
-            else if (!string.IsNullOrWhiteSpace(lyrics.SyncedLyrics))
-            {
-                SearchLyricsResultText.Text = string.Join(
-                    Environment.NewLine,
-                    _lrcParser.Parse(lyrics.SyncedLyrics)
-                        .Select(line => line.Text)
-                );
-            }
-            else
-            {
-                SearchLyricsResultText.Text =
-                    lyrics.PlainLyrics ?? "No readable lyrics returned.";
-            }
-        }
-        catch (Exception ex)
-        {
-            SearchLyricsStatusText.Text = "Search failed.";
-            SearchLyricsResultText.Text = ex.Message;
-        }
-        finally
-        {
-            SearchLyricsButton.IsEnabled = true;
-        }
-    }
-
-    private void AddTrackToHistory(TrackInfo track)
-    {
-        TrackInfo? existing = _historyTracks.FirstOrDefault(item =>
-            string.Equals(item.Title, track.Title, StringComparison.OrdinalIgnoreCase) &&
-            string.Equals(item.Artist, track.Artist, StringComparison.OrdinalIgnoreCase)
-        );
-
-        if (existing != null)
-            _historyTracks.Remove(existing);
-
-        _historyTracks.Insert(
-            0,
-            new TrackInfo
-            {
-                Title = track.Title,
-                Artist = track.Artist,
-                Album = track.Album
-            }
-        );
-
-        while (_historyTracks.Count > 50)
-            _historyTracks.RemoveAt(_historyTracks.Count - 1);
-
-        UpdateHistoryStatus();
-    }
-
-    private void UpdateHistoryStatus()
-    {
-        HistoryStatusText.Text = _historyTracks.Count == 0
-            ? "No tracks detected yet."
-            : $"{_historyTracks.Count} recent tracks • select one to search its lyrics.";
-        HistoryCountBadgeText.Text = $"{_historyTracks.Count}/50";
-        FooterRightText.Text = $"History: {_historyTracks.Count}/50 songs • WPF Fluent Client";
-    }
-
-    private async void HistoryTrackList_SelectionChanged(
-        object sender,
-        SelectionChangedEventArgs e)
-    {
-        if (HistoryTrackList.SelectedItem is not TrackInfo track)
-            return;
-
-        SearchTitleTextBox.Text = track.Title;
-        SearchArtistTextBox.Text = track.Artist;
-        ShowPage("Search");
-        await SearchLyricsInSearchPageAsync(track.Title, track.Artist);
-        HistoryTrackList.SelectedItem = null;
-    }
-
-    private void ClearHistoryButton_Click(object sender, RoutedEventArgs e)
-    {
-        _historyTracks.Clear();
-        UpdateHistoryStatus();
-    }
 
     private void SidebarSettingsChanged(object sender, RoutedEventArgs e)
     {
@@ -640,10 +515,16 @@ public partial class MainWindow : Window
             _animationsEnabled = SidebarAnimationsCheckBox.IsChecked == true;
             _centerActiveLyrics = SidebarCenterCheckBox.IsChecked == true;
             _alwaysOnTopEnabled = SidebarAlwaysOnTopCheckBox.IsChecked == true;
+            _romanizationEnabled = SidebarRomanizeCheckBox.IsChecked == true;
+            _translationEnabled = SidebarTranslateCheckBox.IsChecked == true;
             ApplyTopmostState();
-            AutoScrollPillButton.Content = _centerActiveLyrics
-                ? "Auto-Scroll: ON"
-                : "Auto-Scroll: OFF";
+            ApplyRomanizationVisibility();
+            ApplyTranslationVisibility();
+            if (_translationEnabled && _lyricLines.Count > 0)
+                _ = TranslateCurrentLinesIfNeededAsync();
+            AutoScrollPillText.Text = _centerActiveLyrics
+                ? "Follow on"
+                : "Follow off";
         }
         finally
         {
@@ -718,7 +599,11 @@ public partial class MainWindow : Window
                         _currentTrackKey = trackKey;
                         _lyricOffset = TimeSpan.Zero;
                         UpdateOffsetDisplay();
-                        AddTrackToHistory(track);
+                        if (!string.Equals(_selectedProvider, "Auto", StringComparison.Ordinal))
+                        {
+                            _selectedProvider = "Auto";
+                            ProviderComboBox.SelectedIndex = 0;
+                        }
                         ScrollLyricsToTop();
                         await SearchLyricsAsync(track);
                     }
@@ -737,7 +622,11 @@ public partial class MainWindow : Window
                 _backingVocalLines.Clear();
                 ClearBackingVocals();
                 _lyricTextBlocks.Clear();
+                _lyricRomanTextBlocks.Clear();
+                _lyricTranslationTextBlocks.Clear();
+                _lyricRomanCharacterRuns.Clear();
                 _lyricCharacterRuns.Clear();
+                _lyricWordContainers.Clear();
                 _activeLyricIndex = -1;
                 _activeWordLineIndex = -1;
                 _activeWordIndex = -1;
@@ -745,8 +634,6 @@ public partial class MainWindow : Window
                 LyricsPanel.Children.Clear();
 
                 LyricsStatusText.Text = "Waiting for a song";
-                LyricsProviderText.Text =
-                    "Providers: LiriQo · Better Lyrics · LyricsPlus · lrc.red · LRCLIB · lyrics.ovh";
 
                 ShowMessage(
                     "Play a song on Spotify to find its lyrics."
@@ -755,7 +642,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            FooterStatusText.Text = ex.Message;
+            PlaybackBadgeText.Text = "Check failed";
+            PlaybackBadgeText.ToolTip = ex.Message;
         }
         finally
         {
@@ -782,13 +670,15 @@ public partial class MainWindow : Window
         _backingVocalLines.Clear();
         ClearBackingVocals();
         _lyricTextBlocks.Clear();
+        _lyricRomanTextBlocks.Clear();
+        _lyricTranslationTextBlocks.Clear();
+        _lyricRomanCharacterRuns.Clear();
         _lyricCharacterRuns.Clear();
+        _lyricWordContainers.Clear();
         _activeLyricIndex = -1;
         _activeWordLineIndex = -1;
         _activeWordIndex = -1;
         LyricsStatusText.Text = "Waiting for track details";
-        LyricsProviderText.Text =
-            "Waiting for Spotify track information.";
         ShowMessage(
             "Spotify is playing, but track details are not available yet."
         );
@@ -796,6 +686,12 @@ public partial class MainWindow : Window
 
     private void UpdateTrackUI(TrackInfo track)
     {
+        PlaybackBadgeText.Text = !track.IsConnected ? "Spotify offline"
+            : !HasTrackMetadata(track) ? "Detecting track"
+            : track.IsPlaying ? "Spotify playing" : "Spotify paused";
+        PlaybackDot.Fill = new SolidColorBrush(!track.IsConnected
+            ? Color.FromRgb(139, 133, 163)
+            : track.IsPlaying ? Color.FromRgb(101, 242, 202) : Color.FromRgb(170, 166, 186));
         if (!track.IsConnected)
         {
             UpdateAlbumArtwork(null);
@@ -806,7 +702,6 @@ public partial class MainWindow : Window
             CompactSongTitleText.Text = "No song playing";
             CompactArtistText.Text = "Waiting for Spotify...";
             CompactTimestampText.Text = "00:00 / 00:00";
-            FooterStatusText.Text = "Waiting for Spotify";
 
             CurrentTimeText.Text = "00:00";
             TotalTimeText.Text = "00:00";
@@ -829,8 +724,6 @@ public partial class MainWindow : Window
         TotalTimeText.Text = track.Duration.ToString(@"mm\:ss");
         CompactTimestampText.Text = $"{_currentPosition:mm\\:ss} / {track.Duration:mm\\:ss}";
         UpdateTimelineBar();
-
-        FooterStatusText.Text = $"{_playbackStatus} • {_currentPosition:mm\\:ss} / {track.Duration:mm\\:ss}";
     }
 
     private async Task SearchLyricsAsync(TrackInfo track)
@@ -844,15 +737,18 @@ public partial class MainWindow : Window
         _backingVocalLines.Clear();
         ClearBackingVocals();
         _lyricTextBlocks.Clear();
+        _lyricRomanTextBlocks.Clear();
+        _lyricTranslationTextBlocks.Clear();
+        _lyricRomanCharacterRuns.Clear();
         _lyricCharacterRuns.Clear();
+        _lyricWordContainers.Clear();
         LyricsPanel.Children.Clear();
 
         _activeLyricIndex = -1;
         _activeWordLineIndex = -1;
         _activeWordIndex = -1;
 
-        LyricsStatusText.Text = "Searching lyrics...";
-        LyricsProviderText.Text = "Searching lyric providers...";
+        LyricsStatusText.Text = "Finding lyrics";
 
         ShowMessage(
             "Please wait while LyricFlow searches for lyrics."
@@ -865,8 +761,7 @@ public partial class MainWindow : Window
 
             if (lyrics == null)
             {
-                LyricsStatusText.Text = "LYRICS • Not found";
-                LyricsProviderText.Text = "No provider returned lyrics";
+                LyricsStatusText.Text = "Lyrics unavailable";
 
                 ShowMessage(
                     "Sorry, lyrics for this song could not be found."
@@ -875,12 +770,9 @@ public partial class MainWindow : Window
                 return;
             }
 
-            LyricsProviderText.Text =
-                $"Provider: {lyrics.ProviderName}";
-
             if (lyrics.IsInstrumental)
             {
-                LyricsStatusText.Text = "LYRICS • Instrumental";
+                LyricsStatusText.Text = "Instrumental";
 
                 ShowMessage(
                     "This track is marked as instrumental."
@@ -895,10 +787,12 @@ public partial class MainWindow : Window
                     ? lyrics.TimedLines
                     : _lrcParser.Parse(lyrics.SyncedLyrics);
 
-                _lyricLines = allLines
-                    .Where(line => !line.IsBackingVocal)
-                    .OrderBy(line => line.Timestamp)
-                    .ToList();
+                _lyricLines = MergeDuplicateSimultaneousLines(
+                    allLines
+                        .Where(line => !line.IsBackingVocal)
+                        .OrderBy(line => line.Timestamp)
+                        .ToList()
+                );
                 _backingVocalLines = allLines
                     .Where(line => line.IsBackingVocal)
                     .OrderBy(line => line.Timestamp)
@@ -914,13 +808,38 @@ public partial class MainWindow : Window
                 NormalizeBackingVocalEndTimestamps(_backingVocalLines, _lyricLines);
 
                 bool hasProviderWordTiming =
-                    _lyricLines.All(LyricsInfo.HasCompleteWordTiming);
-                AddEstimatedWordTiming(_lyricLines);
+                    _lyricLines.All(LyricsInfo.HasCompleteWordTiming) ||
+                    lyrics.WordSyncCoverage >= 0.5;
+                _currentTrackHasWordSync = hasProviderWordTiming;
+
+                if (hasProviderWordTiming)
+                {
+                    AddEstimatedWordTiming(_lyricLines);
+                }
+                else
+                {
+                    foreach (LyricLine line in _lyricLines)
+                        line.Words.Clear();
+                }
 
                 if (_lyricLines.Count > 0)
                 {
+                    List<LyricLine> targetLines = _lyricLines;
+                    List<LyricLine> allToRomanize = _backingVocalLines.Count > 0
+                        ? targetLines.Concat(_backingVocalLines).ToList()
+                        : targetLines;
+                    if (_romanizationEnabled || _translationEnabled)
+                    {
+                        await Romanizer.RomanizeLinesAsync(
+                            allToRomanize,
+                            includeTranslation: _translationEnabled,
+                            targetLanguage: "id");
+                        if (!ReferenceEquals(_lyricLines, targetLines))
+                            return;
+                    }
+
                     LyricsStatusText.Text =
-                        $"LYRICS ({lyrics.ProviderName}) • {(hasProviderWordTiming ? "Word-Synced" : "Synced")} · {_lyricLines.Count} lines";
+                        $"{lyrics.ProviderName} · {(hasProviderWordTiming ? "Word-Synced" : "Synced")} · {_lyricLines.Count} lines";
 
                     DisplayParsedLyrics();
                     UpdatePositionFromClock();
@@ -930,7 +849,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    LyricsStatusText.Text = "LYRICS • Unavailable";
+                    LyricsStatusText.Text = "Lyrics unavailable";
 
                     ShowMessage(
                         "The synchronized lyrics could not be read."
@@ -939,7 +858,7 @@ public partial class MainWindow : Window
             }
             else if (!string.IsNullOrWhiteSpace(lyrics.PlainLyrics))
             {
-                LyricsStatusText.Text = $"LYRICS ({lyrics.ProviderName}) • Plain";
+                LyricsStatusText.Text = $"{lyrics.ProviderName} · Plain";
                 _lyricLines = CreateEstimatedLines(lyrics.PlainLyrics);
                 DisplayParsedLyrics();
                 UpdatePositionFromClock();
@@ -970,36 +889,89 @@ public partial class MainWindow : Window
     private void DisplayParsedLyrics()
     {
         LyricsPanel.Children.Clear();
+
         _lyricTextBlocks.Clear();
+        _lyricRomanTextBlocks.Clear();
+        _lyricTranslationTextBlocks.Clear();
+        _lyricRomanCharacterRuns.Clear();
+        _lyricAlignments.Clear();
         _lineBackingPanels.Clear();
         _lyricCharacterRuns.Clear();
+        _lyricWordContainers.Clear();
 
-        foreach (LyricLine line in _lyricLines)
+        List<TextAlignment> resolvedAlignments = ResolveLineAlignments(_lyricLines);
+
+        for (int i = 0; i < _lyricLines.Count; i++)
         {
+            LyricLine line = _lyricLines[i];
+            TextAlignment lineAlignment = resolvedAlignments[i];
+            TextAlignment displayAlignment = _isCompactMode ? TextAlignment.Center : lineAlignment;
+
             TextBlock lyricText = new()
             {
                 FontSize = _lyricBaseFontSize,
-                FontWeight = FontWeights.Bold,
+                FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(
                     GetThemeColor("LyricMutedBrush")
                 ),
                 TextWrapping = TextWrapping.Wrap,
-                TextAlignment = TextAlignment.Center,
+                TextAlignment = displayAlignment,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                Margin = new Thickness(12, 11, 12, 11),
-                Opacity = 0.56,
-                RenderTransform = new ScaleTransform(0.92, 0.92),
-                RenderTransformOrigin = new Point(0.5, 0.5)
+                Margin = new Thickness(8, 12, 8, 12),
+                Opacity = 0.74,
+                RenderTransform = CreateLyricTransform(),
+                RenderTransformOrigin = GetTransformOriginForAlignment(displayAlignment)
             };
 
+            List<TextBlock?> wordContainers = new();
             List<List<Run>> lineCharacterRuns = line.Words.Count > 0
-                ? BuildCharacterRuns(lyricText, line.Words)
+                ? BuildWordContainerRuns(lyricText, line.Words, out wordContainers)
                 : new();
 
             if (line.Words.Count == 0)
             {
                 lyricText.Text = line.Text;
             }
+
+            string? romanText = !string.IsNullOrWhiteSpace(line.RomanizedText)
+                ? line.RomanizedText.Trim()
+                : Romanizer.Romanize(line.Text);
+
+            TextBlock? romanBlock = null;
+            List<Run>? romanRuns = null;
+            if (!string.IsNullOrWhiteSpace(romanText) &&
+                !string.Equals(romanText, line.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                romanBlock = new TextBlock
+                {
+                    FontSize = GetRomanFontSize(),
+                    FontWeight = FontWeights.Medium,
+                    Foreground = new SolidColorBrush(Color.FromArgb(140, 255, 255, 255)),
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = displayAlignment,
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Margin = new Thickness(8, -8, 8, 10),
+                    Opacity = 0.78,
+                    Visibility = _romanizationEnabled ? Visibility.Visible : Visibility.Collapsed
+                };
+                romanRuns = BuildPlainCharacterRuns(romanBlock, romanText);
+            }
+
+            TextBlock translationBlock = new()
+            {
+                Text = line.TranslatedText ?? "",
+                FontSize = GetTranslationFontSize(),
+                FontWeight = FontWeights.Normal,
+                Foreground = new SolidColorBrush(Color.FromArgb(165, 198, 212, 230)),
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = displayAlignment,
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                Margin = new Thickness(8, romanBlock != null ? -4 : -6, 8, 10),
+                Opacity = 0.72,
+                Visibility = _translationEnabled && !string.IsNullOrWhiteSpace(line.TranslatedText)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed
+            };
 
             StackPanel lineBackingPanel = new()
             {
@@ -1009,11 +981,308 @@ public partial class MainWindow : Window
             };
 
             _lyricTextBlocks.Add(lyricText);
+            _lyricRomanTextBlocks.Add(romanBlock);
+            _lyricTranslationTextBlocks.Add(translationBlock);
+            _lyricRomanCharacterRuns.Add(romanRuns);
+            _lyricAlignments.Add(lineAlignment);
             _lineBackingPanels.Add(lineBackingPanel);
             _lyricCharacterRuns.Add(lineCharacterRuns);
+            _lyricWordContainers.Add(wordContainers);
             LyricsPanel.Children.Add(lyricText);
+            if (romanBlock != null)
+                LyricsPanel.Children.Add(romanBlock);
+            LyricsPanel.Children.Add(translationBlock);
             LyricsPanel.Children.Add(lineBackingPanel);
         }
+        UpdateLyricInsets();
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(UpdateLyricInsets));
+    }
+
+    private double GetRomanFontSize()
+    {
+        return Math.Max(12, Math.Round(_lyricBaseFontSize * 0.48));
+    }
+
+    private double GetBackingRomanFontSize()
+    {
+        return Math.Max(11, Math.Round(_lyricBaseFontSize * 0.40));
+    }
+
+    private double GetTranslationFontSize()
+    {
+        return Math.Max(12, Math.Round(_lyricBaseFontSize * 0.44));
+    }
+
+    private void ApplyTranslationVisibility()
+    {
+        for (int i = 0; i < _lyricTranslationTextBlocks.Count && i < _lyricLines.Count; i++)
+        {
+            TextBlock? translation = _lyricTranslationTextBlocks[i];
+            if (translation == null)
+                continue;
+
+            string text = _lyricLines[i].TranslatedText ?? "";
+            translation.Text = text;
+            translation.Visibility = _translationEnabled && !string.IsNullOrWhiteSpace(text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+        }
+    }
+
+    private async Task TranslateCurrentLinesIfNeededAsync()
+    {
+        List<LyricLine> targetLines = _lyricLines;
+        if (targetLines.Count == 0 ||
+            targetLines.All(l => !string.IsNullOrWhiteSpace(l.TranslatedText)))
+        {
+            return;
+        }
+
+        await Translator.TranslateLinesAsync(targetLines, "id");
+        if (!ReferenceEquals(_lyricLines, targetLines))
+            return;
+
+        ApplyTranslationVisibility();
+        CenterActiveLyric();
+    }
+
+    private void ApplyRomanizationVisibility()
+    {
+        Visibility visibility = _romanizationEnabled ? Visibility.Visible : Visibility.Collapsed;
+        foreach (TextBlock? roman in _lyricRomanTextBlocks)
+        {
+            if (roman != null)
+                roman.Visibility = visibility;
+        }
+
+        foreach (BackingVocalVisual visual in _activeBackingVocalVisuals.Values)
+        {
+            if (visual.RomanTextBlock != null)
+                visual.RomanTextBlock.Visibility = visibility;
+        }
+    }
+
+    private static Point GetTransformOriginForAlignment(TextAlignment alignment)
+    {
+        return alignment switch
+        {
+            TextAlignment.Right => new Point(1, 0.5),
+            TextAlignment.Center => new Point(0.5, 0.5),
+            _ => new Point(0, 0.5)
+        };
+    }
+
+    private static string[] ParseAgents(string? agent)
+    {
+        if (string.IsNullOrWhiteSpace(agent))
+            return Array.Empty<string>();
+
+        return agent.Split(new[] { ' ', ',', ';', '/' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(a => a.ToLowerInvariant())
+            .Distinct()
+            .ToArray();
+    }
+
+    private static List<LyricLine> MergeDuplicateSimultaneousLines(List<LyricLine> lines)
+    {
+        if (lines.Count < 2)
+            return lines;
+
+        static string NormalizeLineKey(string text) =>
+            Regex.Replace(text ?? "", @"[^\p{L}\p{N}]+", "").ToLowerInvariant();
+
+        var merged = new List<LyricLine>(lines.Count);
+        foreach (LyricLine line in lines)
+        {
+            string key = NormalizeLineKey(line.Text);
+            bool combined = false;
+
+            if (key.Length > 0)
+            {
+                for (int i = merged.Count - 1; i >= 0; i--)
+                {
+                    LyricLine existing = merged[i];
+                    if ((line.Timestamp - existing.Timestamp).TotalMilliseconds > 1500)
+                        break;
+
+                    if (NormalizeLineKey(existing.Text) != key)
+                        continue;
+
+                    string[] aAgents = ParseAgents(existing.Agent);
+                    string[] bAgents = ParseAgents(line.Agent);
+                    string combinedAgents = string.Join(" ", aAgents.Concat(bAgents).Distinct());
+
+                    TimeSpan existingEnd = existing.EndTimestamp > existing.Timestamp ? existing.EndTimestamp : existing.Timestamp;
+                    TimeSpan lineEnd = line.EndTimestamp > line.Timestamp ? line.EndTimestamp : line.Timestamp;
+                    TimeSpan mergedEnd = existingEnd >= lineEnd ? existingEnd : lineEnd;
+
+                    if (line.Words.Count > existing.Words.Count)
+                        existing.Words = line.Words;
+                    existing.Timestamp = existing.Timestamp <= line.Timestamp ? existing.Timestamp : line.Timestamp;
+                    existing.EndTimestamp = mergedEnd;
+                    existing.Agent = combinedAgents;
+
+                    combined = true;
+                    break;
+                }
+            }
+
+            if (!combined)
+                merged.Add(line);
+        }
+
+        return merged;
+    }
+
+    private static List<TextAlignment> ResolveLineAlignments(List<LyricLine> lines)
+    {
+        var result = new List<TextAlignment>(lines.Count);
+        if (lines.Count == 0)
+            return result;
+
+        var singleAgents = new List<string>();
+        foreach (LyricLine line in lines)
+        {
+            string[] tokens = ParseAgents(line.Agent);
+            foreach (string token in tokens)
+            {
+                if (!singleAgents.Contains(token))
+                    singleAgents.Add(token);
+            }
+        }
+
+        // Solo song (0 or 1 vocalist): keep standard left alignment
+        if (singleAgents.Count < 2)
+        {
+            for (int i = 0; i < lines.Count; i++)
+                result.Add(TextAlignment.Left);
+            return result;
+        }
+
+        string primaryAgent = singleAgents[0];
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            LyricLine line = lines[i];
+            string[] tokens = ParseAgents(line.Agent);
+
+            // Explicitly marked as multiple vocalists singing together
+            if (tokens.Length >= 2)
+            {
+                result.Add(TextAlignment.Center);
+                continue;
+            }
+
+            string currentAgent = tokens.Length == 1 ? tokens[0] : "";
+            TimeSpan end = line.EndTimestamp > line.Timestamp
+                ? line.EndTimestamp
+                : (i + 1 < lines.Count ? lines[i + 1].Timestamp : line.Timestamp + TimeSpan.FromSeconds(4));
+
+            // Check overlap with a different vocalist line
+            bool overlapsOtherAgent = false;
+            if (!string.IsNullOrEmpty(currentAgent))
+            {
+                for (int j = 0; j < lines.Count; j++)
+                {
+                    if (j == i) continue;
+                    string[] otherTokens = ParseAgents(lines[j].Agent);
+                    if (otherTokens.Length == 0) continue;
+                    if (otherTokens.Length == 1 && otherTokens[0] == currentAgent) continue;
+
+                    TimeSpan otherEnd = lines[j].EndTimestamp > lines[j].Timestamp
+                        ? lines[j].EndTimestamp
+                        : (j + 1 < lines.Count ? lines[j + 1].Timestamp : lines[j].Timestamp + TimeSpan.FromSeconds(4));
+
+                    bool overlaps = lines[j].Timestamp < end && otherEnd > line.Timestamp;
+                    if (overlaps && (otherEnd - lines[j].Timestamp).TotalMilliseconds > 250 &&
+                        (Math.Min(end.TotalMilliseconds, otherEnd.TotalMilliseconds) - Math.Max(line.Timestamp.TotalMilliseconds, lines[j].Timestamp.TotalMilliseconds)) > 250)
+                    {
+                        overlapsOtherAgent = true;
+                        break;
+                    }
+                }
+            }
+
+            if (overlapsOtherAgent)
+            {
+                result.Add(TextAlignment.Center);
+            }
+            else if (string.IsNullOrEmpty(currentAgent) || currentAgent == primaryAgent)
+            {
+                result.Add(TextAlignment.Left);
+            }
+            else
+            {
+                result.Add(TextAlignment.Right);
+            }
+        }
+
+        return result;
+    }
+
+    private static List<List<Run>> BuildWordContainerRuns(
+        TextBlock target,
+        List<LyricWord> words,
+        out List<TextBlock?> wordContainers)
+    {
+        List<List<Run>> lineCharacterRuns = new(words.Count);
+        wordContainers = new List<TextBlock?>(words.Count);
+
+        foreach (LyricWord word in words)
+        {
+            string raw = word.Text ?? "";
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                Run spaceRun = new(raw);
+                target.Inlines.Add(spaceRun);
+                lineCharacterRuns.Add(new List<Run> { spaceRun });
+                wordContainers.Add(null);
+                continue;
+            }
+
+            string trimmedEnd = raw.TrimEnd();
+            string trailingSpace = raw[trimmedEnd.Length..];
+
+            TransformGroup wordTransform = new();
+            wordTransform.Children.Add(new ScaleTransform(1.0, 1.0));
+            wordTransform.Children.Add(new TranslateTransform(0.0, 0.0));
+
+            TextBlock wordBlock = new()
+            {
+                FontSize = target.FontSize,
+                FontWeight = target.FontWeight,
+                TextWrapping = TextWrapping.NoWrap,
+                RenderTransform = wordTransform,
+                RenderTransformOrigin = new Point(0.5, 0.55)
+            };
+
+            List<Run> characterRuns = new();
+            TextElementEnumerator characters =
+                StringInfo.GetTextElementEnumerator(trimmedEnd);
+
+            while (characters.MoveNext())
+            {
+                Run characterRun = new((string)characters.Current!);
+                characterRuns.Add(characterRun);
+                wordBlock.Inlines.Add(characterRun);
+            }
+
+            InlineUIContainer container = new(wordBlock)
+            {
+                BaselineAlignment = BaselineAlignment.Baseline
+            };
+            target.Inlines.Add(container);
+
+            if (!string.IsNullOrEmpty(trailingSpace))
+            {
+                target.Inlines.Add(new Run(trailingSpace));
+            }
+
+            lineCharacterRuns.Add(characterRuns);
+            wordContainers.Add(wordBlock);
+        }
+
+        return lineCharacterRuns;
     }
 
     private static List<List<Run>> BuildCharacterRuns(
@@ -1165,22 +1434,61 @@ public partial class MainWindow : Window
                 for (int i = 0; i < _lyricTextBlocks.Count; i++)
                 {
                     TextBlock lyric = _lyricTextBlocks[i];
+                    TextBlock? roman = i < _lyricRomanTextBlocks.Count ? _lyricRomanTextBlocks[i] : null;
+                    TextBlock? translation = i < _lyricTranslationTextBlocks.Count ? _lyricTranslationTextBlocks[i] : null;
+                    int distance = _activeLyricIndex >= 0 ? Math.Abs(i - _activeLyricIndex) : 1;
 
                     if (i == _activeLyricIndex)
                     {
-                        lyric.Foreground = GetThemeBrush("AppForegroundBrush");
-                        AnimateLyricLine(lyric, isActive: true);
+                        lyric.Foreground = GetThemeBrush(_currentTrackHasWordSync ? "ActiveLyricPendingBrush" : "LyricPastBrush");
+                        AnimateLyricLine(lyric, isActive: true, distance: 0);
+                        if (roman != null)
+                        {
+                            roman.Foreground = new SolidColorBrush(_currentTrackHasWordSync
+                                ? Color.FromArgb(115, 255, 255, 255)
+                                : Color.FromArgb(232, 255, 255, 255));
+                            roman.Opacity = 0.96;
+                            roman.Effect = null;
+                        }
+                        if (translation != null)
+                        {
+                            translation.Opacity = 0.92;
+                        }
                     }
                     else
                     {
                         lyric.Foreground = GetThemeBrush("LyricMutedBrush");
                         if (i == previousActiveIndex)
                         {
-                            AnimateLyricLine(lyric, isActive: false);
+                            AnimateLyricLine(lyric, isActive: false, distance: distance);
                         }
                         else
                         {
-                            ResetLyricLineState(lyric, isActive: false);
+                            ResetLyricLineState(lyric, isActive: false, distance: distance);
+                        }
+
+                        if (roman != null)
+                        {
+                            double romanOpacity = distance switch
+                            {
+                                1 => 0.56,
+                                2 => 0.36,
+                                _ => 0.24
+                            };
+                            roman.Foreground = new SolidColorBrush(Color.FromArgb(118, 255, 255, 255));
+                            roman.Opacity = romanOpacity;
+                            roman.Effect = distance is >= 1 and <= 2
+                                ? CreateDepthBlur(distance * 0.85)
+                                : null;
+                        }
+                        if (translation != null)
+                        {
+                            translation.Opacity = distance switch
+                            {
+                                1 => 0.52,
+                                2 => 0.34,
+                                _ => 0.22
+                            };
                         }
                     }
                 }
@@ -1258,20 +1566,42 @@ public partial class MainWindow : Window
             if (!_activeBackingVocalVisuals.TryGetValue(activeLine, out BackingVocalVisual? visual))
             {
                 Panel hostPanel = GetBackingVocalHostPanel(activeLine);
-                TranslateTransform translate = new(0, 8);
-                ScaleTransform layoutScale = new(1, 0);
+                int hostIndex = _lineBackingPanels.IndexOf((StackPanel)hostPanel);
+                TextAlignment bgAlign = _isCompactMode
+                    ? TextAlignment.Center
+                    : (hostIndex >= 0 && hostIndex < _lyricAlignments.Count ? _lyricAlignments[hostIndex] : TextAlignment.Left);
+                HorizontalAlignment bgHoriz = bgAlign switch
+                {
+                    TextAlignment.Right => HorizontalAlignment.Right,
+                    TextAlignment.Center => HorizontalAlignment.Center,
+                    _ => HorizontalAlignment.Left
+                };
+                Thickness bgMargin = bgAlign switch
+                {
+                    TextAlignment.Right => new Thickness(0, 2, 12, 4),
+                    TextAlignment.Center => new Thickness(0, 2, 0, 4),
+                    _ => new Thickness(12, 2, 0, 4)
+                };
+
+                TranslateTransform translate = new(0, 10);
+                ScaleTransform layoutScale = new(0.95, 0.95);
+                var transformGroup = new TransformGroup();
+                transformGroup.Children.Add(layoutScale);
+                transformGroup.Children.Add(translate);
+
                 TextBlock textBlock = new()
                 {
                     FontSize = Math.Max(13, _lyricBaseFontSize - 6),
                     FontStyle = FontStyles.Italic,
                     FontWeight = FontWeights.Medium,
-                    Foreground = new SolidColorBrush(Color.FromRgb(145, 168, 198)),
+                    Foreground = new SolidColorBrush(Color.FromRgb(110, 127, 145)),
                     TextWrapping = TextWrapping.Wrap,
-                    TextAlignment = TextAlignment.Center,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    Margin = new Thickness(0, 2, 0, 4),
+                    TextAlignment = bgAlign,
+                    HorizontalAlignment = bgHoriz,
+                    Margin = bgMargin,
                     Opacity = 0,
-                    RenderTransform = translate
+                    RenderTransform = transformGroup,
+                    RenderTransformOrigin = GetTransformOriginForAlignment(bgAlign)
                 };
 
                 List<List<Run>> wordRuns = activeLine.Words.Count > 0
@@ -1283,14 +1613,47 @@ public partial class MainWindow : Window
                     textBlock.Text = activeLine.Text;
                 }
 
+                string? bgRomanText = !string.IsNullOrWhiteSpace(activeLine.RomanizedText)
+                    ? activeLine.RomanizedText.Trim()
+                    : Romanizer.Romanize(activeLine.Text);
+
+                TextBlock? bgRomanBlock = null;
+                List<Run>? bgRomanRuns = null;
+                if (!string.IsNullOrWhiteSpace(bgRomanText) &&
+                    !string.Equals(bgRomanText, activeLine.Text.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    bgRomanBlock = new TextBlock
+                    {
+                        FontSize = GetBackingRomanFontSize(),
+                        FontStyle = FontStyles.Italic,
+                        FontWeight = FontWeights.Normal,
+                        Foreground = new SolidColorBrush(Color.FromArgb(115, 255, 255, 255)),
+                        TextWrapping = TextWrapping.Wrap,
+                        TextAlignment = bgAlign,
+                        HorizontalAlignment = bgHoriz,
+                        Margin = new Thickness(bgMargin.Left, -2, bgMargin.Right, 4),
+                        Opacity = 0.80,
+                        Visibility = _romanizationEnabled ? Visibility.Visible : Visibility.Collapsed
+                    };
+                    bgRomanRuns = BuildPlainCharacterRuns(bgRomanBlock, bgRomanText);
+                }
+
+                StackPanel bgStack = new()
+                {
+                    Orientation = Orientation.Vertical,
+                    HorizontalAlignment = HorizontalAlignment.Stretch
+                };
+                bgStack.Children.Add(textBlock);
+                if (bgRomanBlock != null)
+                    bgStack.Children.Add(bgRomanBlock);
+
                 Border container = new()
                 {
-                    Child = textBlock,
-                    ClipToBounds = true,
-                    LayoutTransform = layoutScale
+                    Child = bgStack,
+                    ClipToBounds = true
                 };
 
-                visual = new BackingVocalVisual(container, textBlock, translate, layoutScale, hostPanel, wordRuns);
+                visual = new BackingVocalVisual(container, textBlock, bgRomanBlock, translate, layoutScale, hostPanel, wordRuns, bgRomanRuns);
                 _activeBackingVocalVisuals[activeLine] = visual;
                 hostPanel.Children.Add(container);
                 AnimateBackingVocalIn(visual);
@@ -1304,6 +1667,10 @@ public partial class MainWindow : Window
             if (visual.WordRuns.Count > 0)
             {
                 UpdateBackingVocalWordSweep(activeLine, visual);
+            }
+            if (visual.RomanRuns is { Count: > 0 })
+            {
+                UpdateBackingVocalRomanSweep(activeLine, visual);
             }
         }
 
@@ -1328,9 +1695,9 @@ public partial class MainWindow : Window
         if (words.Count == 0 || visual.WordRuns.Count == 0)
             return;
 
-        Color baseColor = Color.FromRgb(126, 146, 174);
-        Color activeColor = Color.FromRgb(124, 232, 255);
-        Color pastColor = Color.FromRgb(165, 224, 255);
+        Color baseColor = Color.FromRgb(110, 127, 145);
+        Color activeColor = Color.FromRgb(101, 242, 202);
+        Color pastColor = Color.FromRgb(206, 188, 255);
 
         TimeSpan syncPos = EffectivePosition;
         int wordCount = Math.Min(words.Count, visual.WordRuns.Count);
@@ -1391,34 +1758,138 @@ public partial class MainWindow : Window
         }
     }
 
+    private void UpdateBackingVocalRomanSweep(LyricLine line, BackingVocalVisual visual)
+    {
+        if (!_romanizationEnabled || visual.RomanRuns is not { Count: > 0 } romanRuns)
+            return;
+
+        TimeSpan totalDuration = line.EndTimestamp > line.Timestamp
+            ? line.EndTimestamp - line.Timestamp
+            : TimeSpan.FromSeconds(2);
+        double progress = totalDuration > TimeSpan.Zero
+            ? Math.Clamp((EffectivePosition - line.Timestamp).TotalMilliseconds / totalDuration.TotalMilliseconds, 0, 1)
+            : 0;
+
+        Color bright = Color.FromArgb(232, 255, 255, 255);
+        Color dark = Color.FromArgb(102, 255, 255, 255);
+        const double feather = 2.6;
+        double sweepPos = progress * (romanRuns.Count - 1 + feather);
+
+        for (int i = 0; i < romanRuns.Count; i++)
+        {
+            Run run = romanRuns[i];
+            if (string.IsNullOrWhiteSpace(run.Text))
+                continue;
+
+            double t = Math.Clamp((sweepPos - i) / feather, 0, 1);
+            double eased = t * t * (3 - 2 * t);
+            Color color = eased >= 1 || progress >= 1
+                ? bright
+                : eased <= 0
+                    ? dark
+                    : InterpolateColor(dark, bright, eased);
+
+            SetCharacterColor(run, color);
+        }
+    }
+
+    private void ShiftLinesBelowHostSmoothly(Panel hostPanel, double fromOffsetY)
+    {
+        if (!_animationsEnabled || Math.Abs(fromOffsetY) < 0.5)
+            return;
+
+        int hostIdx = LyricsPanel.Children.IndexOf(hostPanel);
+        if (hostIdx < 0)
+            return;
+
+        TimeSpan duration = TimeSpan.FromMilliseconds(340);
+        CubicEase easing = new() { EasingMode = EasingMode.EaseOut };
+
+        for (int i = hostIdx + 1; i < LyricsPanel.Children.Count; i++)
+        {
+            if (LyricsPanel.Children[i] is not UIElement element)
+                continue;
+
+            TranslateTransform? translate = null;
+            if (element.RenderTransform is TranslateTransform direct)
+            {
+                translate = direct;
+            }
+            else if (element.RenderTransform is TransformGroup group)
+            {
+                translate = group.Children.OfType<TranslateTransform>().FirstOrDefault();
+            }
+            else if (element.RenderTransform == null || element.RenderTransform == Transform.Identity)
+            {
+                translate = new TranslateTransform();
+                element.RenderTransform = translate;
+            }
+
+            if (translate == null)
+                continue;
+
+            double startY = translate.Y + fromOffsetY;
+            translate.BeginAnimation(
+                TranslateTransform.YProperty,
+                new DoubleAnimation(startY, 0, duration)
+                {
+                    EasingFunction = easing,
+                    FillBehavior = FillBehavior.Stop
+                }
+            );
+            translate.Y = 0;
+        }
+    }
+
     private void AnimateBackingVocalIn(BackingVocalVisual visual)
     {
         const double targetOpacity = 0.85;
+        visual.Container.BeginAnimation(FrameworkElement.HeightProperty, null);
+        visual.Container.Height = double.NaN;
+
         if (!_animationsEnabled)
         {
+            visual.Container.BeginAnimation(UIElement.OpacityProperty, null);
+            visual.Container.Opacity = 1.0;
             visual.TextBlock.BeginAnimation(UIElement.OpacityProperty, null);
             visual.Translate.BeginAnimation(TranslateTransform.YProperty, null);
+            visual.LayoutScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             visual.LayoutScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             visual.TextBlock.Opacity = targetOpacity;
+            if (visual.RomanTextBlock != null)
+            {
+                visual.RomanTextBlock.BeginAnimation(UIElement.OpacityProperty, null);
+                visual.RomanTextBlock.Opacity = 0.80;
+            }
             visual.Translate.Y = 0;
+            visual.LayoutScale.ScaleX = 1;
             visual.LayoutScale.ScaleY = 1;
             return;
         }
 
-        TimeSpan duration = TimeSpan.FromMilliseconds(260);
+        // Pure GPU fade-in matching AnimateBackingVocalOut.
+        TimeSpan duration = TimeSpan.FromMilliseconds(360);
         CubicEase easing = new() { EasingMode = EasingMode.EaseOut };
 
+        visual.TextBlock.Opacity = targetOpacity;
+        if (visual.RomanTextBlock != null)
+            visual.RomanTextBlock.Opacity = 0.80;
+
+        visual.Container.BeginAnimation(
+            UIElement.OpacityProperty,
+            new DoubleAnimation(0, 1, duration) { EasingFunction = easing }
+        );
+        visual.LayoutScale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.95, 1, duration) { EasingFunction = easing }
+        );
         visual.LayoutScale.BeginAnimation(
             ScaleTransform.ScaleYProperty,
-            new DoubleAnimation(1, duration) { EasingFunction = easing }
-        );
-        visual.TextBlock.BeginAnimation(
-            UIElement.OpacityProperty,
-            new DoubleAnimation(targetOpacity, duration) { EasingFunction = easing }
+            new DoubleAnimation(0.95, 1, duration) { EasingFunction = easing }
         );
         visual.Translate.BeginAnimation(
             TranslateTransform.YProperty,
-            new DoubleAnimation(0, duration) { EasingFunction = easing }
+            new DoubleAnimation(8, 0, duration) { EasingFunction = easing }
         );
     }
 
@@ -1431,27 +1902,37 @@ public partial class MainWindow : Window
             return;
         }
 
-        TimeSpan duration = TimeSpan.FromMilliseconds(240);
-        CubicEase easing = new() { EasingMode = EasingMode.EaseInOut };
+        // Pure GPU fade-out (no per-frame Height/layout thrashing against BlurEffect lines below).
+        TimeSpan fadeDuration = TimeSpan.FromMilliseconds(360);
+        CubicEase fadeEase = new() { EasingMode = EasingMode.EaseOut };
 
-        DoubleAnimation collapse = new(0, duration) { EasingFunction = easing };
-        collapse.Completed += (_, _) =>
+        double removedHeight = visual.Container.ActualHeight;
+        DoubleAnimation fadeOut = new(0, fadeDuration) { EasingFunction = fadeEase };
+        fadeOut.Completed += (_, _) =>
         {
             if (visual.IsRemoving)
             {
                 visual.HostPanel.Children.Remove(visual.Container);
                 _activeBackingVocalVisuals.Remove(line);
+                if (removedHeight > 0)
+                    ShiftLinesBelowHostSmoothly(visual.HostPanel, removedHeight);
+                if (removedHeight > 0 && _centerActiveLyrics)
+                    CenterActiveLyric();
             }
         };
 
-        visual.LayoutScale.BeginAnimation(ScaleTransform.ScaleYProperty, collapse);
-        visual.TextBlock.BeginAnimation(
-            UIElement.OpacityProperty,
-            new DoubleAnimation(0, duration) { EasingFunction = easing }
+        visual.LayoutScale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(0.95, fadeDuration) { EasingFunction = fadeEase }
         );
+        visual.LayoutScale.BeginAnimation(
+            ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.95, fadeDuration) { EasingFunction = fadeEase }
+        );
+        visual.Container.BeginAnimation(UIElement.OpacityProperty, fadeOut);
         visual.Translate.BeginAnimation(
             TranslateTransform.YProperty,
-            new DoubleAnimation(8, duration) { EasingFunction = easing }
+            new DoubleAnimation(6, fadeDuration) { EasingFunction = fadeEase }
         );
     }
 
@@ -1462,6 +1943,7 @@ public partial class MainWindow : Window
             visual.IsRemoving = false;
             visual.TextBlock.BeginAnimation(UIElement.OpacityProperty, null);
             visual.Translate.BeginAnimation(TranslateTransform.YProperty, null);
+            visual.LayoutScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             visual.LayoutScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             visual.HostPanel.Children.Remove(visual.Container);
         }
@@ -1474,25 +1956,31 @@ public partial class MainWindow : Window
         public BackingVocalVisual(
             Border container,
             TextBlock textBlock,
+            TextBlock? romanTextBlock,
             TranslateTransform translate,
             ScaleTransform layoutScale,
             Panel hostPanel,
-            List<List<Run>> wordRuns)
+            List<List<Run>> wordRuns,
+            List<Run>? romanRuns)
         {
             Container = container;
             TextBlock = textBlock;
+            RomanTextBlock = romanTextBlock;
             Translate = translate;
             LayoutScale = layoutScale;
             HostPanel = hostPanel;
             WordRuns = wordRuns;
+            RomanRuns = romanRuns;
         }
 
         public Border Container { get; }
         public TextBlock TextBlock { get; }
+        public TextBlock? RomanTextBlock { get; }
         public TranslateTransform Translate { get; }
         public ScaleTransform LayoutScale { get; }
         public Panel HostPanel { get; }
         public List<List<Run>> WordRuns { get; }
+        public List<Run>? RomanRuns { get; }
         public bool IsRemoving { get; set; }
     }
 
@@ -1504,11 +1992,6 @@ public partial class MainWindow : Window
         TotalTimeText.Text = _currentDuration.ToString(@"mm\:ss");
         CompactTimestampText.Text = $"{_currentPosition:mm\\:ss} / {_currentDuration:mm\\:ss}";
         UpdateTimelineBar();
-
-        if (_currentDuration > TimeSpan.Zero || _isTrackPlaying)
-        {
-            FooterStatusText.Text = $"{_playbackStatus} • {_currentPosition:mm\\:ss} / {_currentDuration:mm\\:ss}";
-        }
 
         UpdateActiveLyric();
     }
@@ -1528,9 +2011,11 @@ public partial class MainWindow : Window
             0,
             1
         );
+        double thumbSize = TimelineThumb.Width > 0 ? TimelineThumb.Width : 12;
         double fillWidth = trackWidth * ratio;
+        double maxLeft = Math.Max(0, trackWidth - thumbSize);
         TimelineFillBar.Width = fillWidth;
-        TimelineThumb.Margin = new Thickness(Math.Max(0, fillWidth - 5), 0, 0, 0);
+        TimelineThumb.Margin = new Thickness(Math.Clamp(fillWidth - thumbSize / 2, 0, maxLeft), 0, 0, 0);
         TimelineThumb.Visibility = Visibility.Visible;
     }
 
@@ -1568,6 +2053,7 @@ public partial class MainWindow : Window
         }
 
         int prevLineIndex = _activeWordLineIndex;
+        int prevWordIndex = _activeWordIndex;
 
         bool wordChanged =
             lineIndex != _activeWordLineIndex ||
@@ -1579,12 +2065,41 @@ public partial class MainWindow : Window
             _activeWordIndex = wordIndex;
 
             if (prevLineIndex >= 0 &&
+                prevWordIndex >= 0 &&
+                prevLineIndex < _lyricWordContainers.Count &&
+                prevWordIndex < _lyricWordContainers[prevLineIndex].Count &&
+                _lyricWordContainers[prevLineIndex][prevWordIndex] is TextBlock prevWordBlock)
+            {
+                ResetWordContainerTransform(prevWordBlock, animate: _animationsEnabled && prevLineIndex == lineIndex);
+            }
+
+            if (prevLineIndex >= 0 &&
+                prevLineIndex != lineIndex &&
+                prevLineIndex < _lyricWordContainers.Count)
+            {
+                foreach (TextBlock? wb in _lyricWordContainers[prevLineIndex])
+                {
+                    if (wb != null)
+                        ResetWordContainerTransform(wb, animate: false);
+                }
+            }
+
+            if (prevLineIndex >= 0 &&
                 prevLineIndex != lineIndex &&
                 prevLineIndex < _lyricCharacterRuns.Count)
             {
                 foreach (List<Run> wordRuns in _lyricCharacterRuns[prevLineIndex])
                 {
                     foreach (Run character in wordRuns)
+                    {
+                        character.ClearValue(TextElement.ForegroundProperty);
+                    }
+                }
+
+                if (prevLineIndex < _lyricRomanCharacterRuns.Count &&
+                    _lyricRomanCharacterRuns[prevLineIndex] is List<Run> prevRomanRuns)
+                {
+                    foreach (Run character in prevRomanRuns)
                     {
                         character.ClearValue(TextElement.ForegroundProperty);
                     }
@@ -1599,7 +2114,7 @@ public partial class MainWindow : Window
                     Color targetColor = GetThemeColor(
                         j < wordIndex
                             ? "LyricPastBrush"
-                            : "LyricMutedBrush"
+                            : "ActiveLyricPendingBrush"
                     );
                     foreach (Run character in words[j])
                     {
@@ -1610,6 +2125,78 @@ public partial class MainWindow : Window
         }
 
         UpdateWordSweep(lineIndex, wordIndex);
+        if (_currentTrackHasWordSync)
+            UpdateRomanizationSweep(lineIndex, wordIndex);
+    }
+
+    private static List<Run> BuildPlainCharacterRuns(TextBlock textBlock, string text)
+    {
+        List<Run> runs = new(text.Length);
+        textBlock.Inlines.Clear();
+
+        foreach (char c in text)
+        {
+            Run run = new(c.ToString());
+            textBlock.Inlines.Add(run);
+            runs.Add(run);
+        }
+
+        return runs;
+    }
+
+    private void UpdateRomanizationSweep(int lineIndex, int wordIndex)
+    {
+        if (!_romanizationEnabled ||
+            lineIndex < 0 ||
+            lineIndex >= _lyricLines.Count ||
+            lineIndex >= _lyricRomanCharacterRuns.Count)
+        {
+            return;
+        }
+
+        List<Run>? romanRuns = _lyricRomanCharacterRuns[lineIndex];
+        if (romanRuns == null || romanRuns.Count == 0)
+            return;
+
+        double lineProgress;
+        LyricLine line = _lyricLines[lineIndex];
+        if (line.Words.Count > 0 && wordIndex >= 0 && wordIndex < line.Words.Count)
+        {
+            double wordProgress = GetWordProgress(lineIndex, wordIndex, line.Words[wordIndex]);
+            lineProgress = Math.Clamp((wordIndex + wordProgress) / line.Words.Count, 0, 1);
+        }
+        else if (line.EndTimestamp > line.Timestamp)
+        {
+            double elapsed = (EffectivePosition - line.Timestamp).TotalMilliseconds;
+            double duration = (line.EndTimestamp - line.Timestamp).TotalMilliseconds;
+            lineProgress = Math.Clamp(elapsed / duration, 0, 1);
+        }
+        else
+        {
+            lineProgress = 0;
+        }
+
+        Color bright = Color.FromArgb(245, 255, 255, 255);
+        Color dark = Color.FromArgb(115, 255, 255, 255);
+        const double feather = 2.6;
+        double sweepPos = lineProgress * (romanRuns.Count - 1 + feather);
+
+        for (int i = 0; i < romanRuns.Count; i++)
+        {
+            Run run = romanRuns[i];
+            if (string.IsNullOrWhiteSpace(run.Text))
+                continue;
+
+            double t = Math.Clamp((sweepPos - i) / feather, 0, 1);
+            double eased = t * t * (3 - 2 * t);
+            Color color = eased >= 1 || lineProgress >= 1
+                ? bright
+                : eased <= 0
+                    ? dark
+                    : InterpolateColor(dark, bright, eased);
+
+            SetCharacterColor(run, color);
+        }
     }
 
     private void UpdateWordSweep(int lineIndex, int wordIndex)
@@ -1636,8 +2223,8 @@ public partial class MainWindow : Window
             return;
 
         Color bright = GetThemeColor("LyricPastBrush");
-        Color dark = GetThemeColor("LyricMutedBrush");
-        const double feather = 1.6;
+        Color dark = GetThemeColor("ActiveLyricPendingBrush");
+        const double feather = 2.1;
         double sweepPos = progress * (glyphIndices.Count - 1 + feather);
 
         for (int i = 0; i < glyphIndices.Count; i++)
@@ -1652,6 +2239,90 @@ public partial class MainWindow : Window
 
             SetCharacterColor(characters[glyphIndices[i]], color);
         }
+
+        if (_animationsEnabled &&
+            lineIndex < _lyricWordContainers.Count &&
+            wordIndex < _lyricWordContainers[lineIndex].Count &&
+            _lyricWordContainers[lineIndex][wordIndex] is TextBlock activeWordBlock &&
+            activeWordBlock.RenderTransform is TransformGroup wordTransform &&
+            wordTransform.Children[0] is ScaleTransform wordScale &&
+            wordTransform.Children[1] is TranslateTransform wordTranslate)
+        {
+            double wordMs = word.Duration.TotalMilliseconds;
+            double sustainBoost = wordMs > 0 ? Math.Clamp((wordMs - 250.0) / 700.0, 0.0, 0.65) : 0.15;
+            double maxLift = 2.2 + 1.1 * sustainBoost;
+            double maxScaleYBoost = 0.16 + 0.06 * sustainBoost;
+            double maxScaleXBoost = 0.09 + 0.04 * sustainBoost;
+
+            // Calm, non-bouncy emphasis curve: smooth rise, steady hold, gentle ease back
+            double p = Math.Clamp(progress, 0, 1);
+            double emphasize;
+            if (p < 0.25)
+            {
+                double u = p / 0.25;
+                emphasize = u * u * (3 - 2 * u);
+            }
+            else if (p <= 0.78)
+            {
+                emphasize = 1.0;
+            }
+            else
+            {
+                double u = (p - 0.78) / 0.22;
+                double ease = u * u * (3 - 2 * u);
+                emphasize = 1.0 - 0.65 * ease;
+            }
+
+            double targetY = -maxLift * emphasize;
+            double targetScaleX = 1.0 + maxScaleXBoost * emphasize;
+            double targetScaleY = 1.0 + maxScaleYBoost * emphasize;
+
+            wordTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+            wordScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            wordScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+
+            const double smooth = 0.22;
+            wordTranslate.Y += (targetY - wordTranslate.Y) * smooth;
+            wordScale.ScaleX += (targetScaleX - wordScale.ScaleX) * smooth;
+            wordScale.ScaleY += (targetScaleY - wordScale.ScaleY) * smooth;
+        }
+    }
+
+    private static void ResetWordContainerTransform(TextBlock wordBlock, bool animate)
+    {
+        if (wordBlock.RenderTransform is not TransformGroup transform ||
+            transform.Children[0] is not ScaleTransform scale ||
+            transform.Children[1] is not TranslateTransform translate)
+        {
+            return;
+        }
+
+        if (!animate)
+        {
+            translate.BeginAnimation(TranslateTransform.YProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            translate.Y = 0;
+            scale.ScaleX = 1.0;
+            scale.ScaleY = 1.0;
+            return;
+        }
+
+        TimeSpan duration = TimeSpan.FromMilliseconds(220);
+        CubicEase easing = new() { EasingMode = EasingMode.EaseOut };
+
+        translate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(translate.Y, 0, duration) { EasingFunction = easing }
+        );
+        scale.BeginAnimation(
+            ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(scale.ScaleX, 1.0, duration) { EasingFunction = easing }
+        );
+        scale.BeginAnimation(
+            ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(scale.ScaleY, 1.0, duration) { EasingFunction = easing }
+        );
     }
 
     private static Color InterpolateColor(
@@ -1659,10 +2330,11 @@ public partial class MainWindow : Window
         Color to,
         double progress)
     {
+        byte alpha = (byte)Math.Round(from.A + (to.A - from.A) * progress);
         byte red = (byte)Math.Round(from.R + (to.R - from.R) * progress);
         byte green = (byte)Math.Round(from.G + (to.G - from.G) * progress);
         byte blue = (byte)Math.Round(from.B + (to.B - from.B) * progress);
-        return Color.FromRgb(red, green, blue);
+        return Color.FromArgb(alpha, red, green, blue);
     }
 
     private static void SetCharacterColor(Run character, Color color)
@@ -1776,9 +2448,9 @@ public partial class MainWindow : Window
 
     private void UpdateAmbientColorsFromArtwork(BitmapImage? artwork)
     {
-        Color warm = Color.FromRgb(194, 106, 27);
-        Color teal = Color.FromRgb(13, 122, 114);
-        Color indigo = Color.FromRgb(40, 53, 147);
+        Color warm = Color.FromRgb(117, 99, 165);
+        Color teal = Color.FromRgb(68, 106, 120);
+        Color indigo = Color.FromRgb(91, 83, 147);
 
         if (artwork != null)
         {
@@ -1856,6 +2528,50 @@ public partial class MainWindow : Window
         AnimateAmbientStop(AmbientWarmStop, warm);
         AnimateAmbientStop(AmbientTealStop, teal);
         AnimateAmbientStop(AmbientIndigoStop, indigo);
+
+        byte accentRed = (byte)Math.Round(warm.R * 0.72 + indigo.R * 0.28);
+        byte accentGreen = (byte)Math.Round(warm.G * 0.72 + indigo.G * 0.28);
+        byte accentBlue = (byte)Math.Round(warm.B * 0.72 + indigo.B * 0.28);
+        Color accent = Color.FromRgb(accentRed, accentGreen, accentBlue);
+
+        Color lyricAccent = Color.FromRgb(
+            (byte)Math.Min(255, accent.R * 0.45 + 170),
+            (byte)Math.Min(255, accent.G * 0.45 + 170),
+            (byte)Math.Min(255, accent.B * 0.45 + 170)
+        );
+        Color accentText = Color.FromRgb(
+            (byte)Math.Min(255, lyricAccent.R + 18),
+            (byte)Math.Min(255, lyricAccent.G + 18),
+            (byte)Math.Min(255, lyricAccent.B + 18)
+        );
+
+        AnimateThemeBrush("AccentEmeraldBrush", accent);
+        AnimateThemeBrush("AccentCyanBrush", accent);
+        AnimateThemeBrush("AccentTextBrush", accentText);
+        AnimateThemeBrush("LyricPastBrush", lyricAccent);
+        AnimateThemeBrush("AccentSurfaceBrush", Color.FromArgb(0x30, accent.R, accent.G, accent.B));
+        AnimateThemeBrush("ReadyStatusBrush", accentText);
+    }
+
+    private void AnimateThemeBrush(string key, Color targetColor)
+    {
+        if (FindResource(key) is not SolidColorBrush brush)
+            return;
+
+        if (!_animationsEnabled)
+        {
+            brush.BeginAnimation(SolidColorBrush.ColorProperty, null);
+            brush.Color = targetColor;
+            return;
+        }
+
+        brush.BeginAnimation(
+            SolidColorBrush.ColorProperty,
+            new ColorAnimation(targetColor, TimeSpan.FromMilliseconds(750))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            }
+        );
     }
 
     private void AnimateAmbientStop(GradientStop stop, Color targetColor)
@@ -1917,25 +2633,79 @@ public partial class MainWindow : Window
         );
     }
 
-    private void AnimateLyricLine(TextBlock lyric, bool isActive)
+    private static TransformGroup CreateLyricTransform()
+    {
+        TransformGroup transform = new();
+        transform.Children.Add(new ScaleTransform(0.96, 0.96));
+        transform.Children.Add(new TranslateTransform());
+        return transform;
+    }
+
+    private static double GetDepthOpacity(int distance)
+    {
+        return distance switch
+        {
+            0 => 1.0,
+            1 => 0.62,
+            2 => 0.42,
+            3 => 0.28,
+            _ => 0.22
+        };
+    }
+
+    private static DropShadowEffect CreateActiveGlowEffect()
+    {
+        return new DropShadowEffect
+        {
+            ShadowDepth = 0,
+            BlurRadius = 14,
+            Color = Colors.White,
+            Opacity = 0.36,
+            RenderingBias = RenderingBias.Performance
+        };
+    }
+
+    private static BlurEffect CreateDepthBlur(double radius)
+    {
+        return new BlurEffect
+        {
+            Radius = radius,
+            RenderingBias = RenderingBias.Performance
+        };
+    }
+
+    private void AnimateLyricLine(TextBlock lyric, bool isActive, int distance = 0)
     {
         if (!_animationsEnabled)
         {
-            ResetLyricLineState(lyric, isActive);
+            ResetLyricLineState(lyric, isActive, distance);
             return;
         }
 
-        if (lyric.RenderTransform is not ScaleTransform scale)
+        if (lyric.RenderTransform is not TransformGroup transform ||
+            transform.Children[0] is not ScaleTransform scale ||
+            transform.Children[1] is not TranslateTransform translate)
             return;
 
-        double targetScale = isActive ? 1.07 : 0.92;
-        double targetOpacity = isActive ? 1.0 : 0.56;
-        TimeSpan duration = TimeSpan.FromMilliseconds(isActive ? 380 : 340);
+        double targetScale = isActive ? 1.02 : 0.96;
+        double targetOpacity = GetDepthOpacity(isActive ? 0 : distance);
+        double targetY = isActive ? -2.5 : 0;
+        TimeSpan duration = TimeSpan.FromMilliseconds(isActive ? 440 : 360);
         CubicEase easing = new()
         {
             EasingMode = EasingMode.EaseOut
         };
 
+        double fromY = translate.HasAnimatedProperties
+            ? translate.Y
+            : isActive ? 10 : -2.5;
+        translate.BeginAnimation(
+            TranslateTransform.YProperty,
+            new DoubleAnimation(fromY, targetY, duration)
+            {
+                EasingFunction = easing
+            }
+        );
         scale.BeginAnimation(
             ScaleTransform.ScaleXProperty,
             new DoubleAnimation(targetScale, duration) { EasingFunction = easing }
@@ -1948,18 +2718,38 @@ public partial class MainWindow : Window
             UIElement.OpacityProperty,
             new DoubleAnimation(targetOpacity, duration) { EasingFunction = easing }
         );
+
+        if (isActive)
+        {
+            lyric.Effect = CreateActiveGlowEffect();
+        }
+        else
+        {
+            lyric.Effect = distance is >= 1 and <= 3
+                ? CreateDepthBlur(distance * 1.0)
+                : null;
+        }
     }
 
-    private static void ResetLyricLineState(TextBlock lyric, bool isActive)
+    private static void ResetLyricLineState(TextBlock lyric, bool isActive, int distance = 1)
     {
-        double targetScale = isActive ? 1.07 : 0.92;
-        double targetOpacity = isActive ? 1.0 : 0.56;
+        double targetScale = isActive ? 1.02 : 0.96;
+        double targetOpacity = GetDepthOpacity(isActive ? 0 : distance);
 
         lyric.BeginAnimation(UIElement.OpacityProperty, null);
         lyric.Opacity = targetOpacity;
+        lyric.Effect = isActive
+            ? CreateActiveGlowEffect()
+            : distance is >= 1 and <= 3
+                ? CreateDepthBlur(distance * 1.0)
+                : null;
 
-        if (lyric.RenderTransform is ScaleTransform scale)
+        if (lyric.RenderTransform is TransformGroup transform &&
+            transform.Children[0] is ScaleTransform scale &&
+            transform.Children[1] is TranslateTransform translate)
         {
+            translate.BeginAnimation(TranslateTransform.YProperty, null);
+            translate.Y = isActive ? -2.5 : 0;
             scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             scale.ScaleX = targetScale;
@@ -1971,7 +2761,17 @@ public partial class MainWindow : Window
         object sender,
         SizeChangedEventArgs e)
     {
+        UpdateLyricInsets();
         CenterActiveLyric();
+    }
+
+    private void UpdateLyricInsets()
+    {
+        if (_lyricTextBlocks.Count == 0)
+            return;
+        double viewport = LyricsScrollViewer.ViewportHeight > 0 ? LyricsScrollViewer.ViewportHeight : LyricsScrollViewer.ActualHeight;
+        double inset = Math.Max(24, viewport * 0.40);
+        LyricsPanel.Margin = new Thickness(24, inset, 24, inset);
     }
 
     private void CenterActiveLyric()
@@ -2002,7 +2802,7 @@ public partial class MainWindow : Window
                 AnimateScrollToOffset(
                     LyricsScrollViewer.VerticalOffset +
                     lyricCenter.Y -
-                    LyricsScrollViewer.ViewportHeight / 2
+                    LyricsScrollViewer.ViewportHeight * 0.42
                 );
             })
         );
@@ -2044,7 +2844,7 @@ public partial class MainWindow : Window
 
     private void StepScrollAnimation(double deltaSeconds)
     {
-        double factor = 1 - Math.Exp(-deltaSeconds * 8.5);
+        double factor = 1 - Math.Exp(-deltaSeconds * 5.5);
         _scrollCurrentOffset += (_scrollTargetOffset - _scrollCurrentOffset) * factor;
         LyricsScrollViewer.ScrollToVerticalOffset(_scrollCurrentOffset);
 
@@ -2058,29 +2858,115 @@ public partial class MainWindow : Window
 
     private void ShowMessage(string message)
     {
+        if (LyricsPanel.Children.Count == 1 && LyricsPanel.Children[0] is Border existing && Equals(existing.Tag, message))
+            return;
+
         LyricsPanel.Children.Clear();
         ClearBackingVocals();
         _lyricTextBlocks.Clear();
+        _lyricRomanTextBlocks.Clear();
+        _lyricTranslationTextBlocks.Clear();
+        _lyricRomanCharacterRuns.Clear();
         _lineBackingPanels.Clear();
         _lyricCharacterRuns.Clear();
+        _lyricWordContainers.Clear();
         _activeLyricIndex = -1;
         _activeWordLineIndex = -1;
         _activeWordIndex = -1;
+        LyricsPanel.Margin = new Thickness(0);
 
-        TextBlock messageText = new()
+        string heading = message switch
         {
-            Text = message,
-            FontSize = 17,
-            Foreground = GetThemeBrush("AppForegroundBrush"),
-            TextWrapping = TextWrapping.Wrap,
-            TextAlignment = TextAlignment.Center,
-            Opacity = 0.7
+            _ when message.StartsWith("Play a song", StringComparison.Ordinal) || message.StartsWith("Waiting for Spotify", StringComparison.Ordinal) => "Your listening room is ready",
+            _ when message.StartsWith("Spotify is playing", StringComparison.Ordinal) => "Detecting track",
+            _ when message.StartsWith("Please wait", StringComparison.Ordinal) => "Finding lyrics",
+            _ when message.Contains("instrumental", StringComparison.OrdinalIgnoreCase) => "Instrumental track",
+            _ => "Lyrics unavailable"
+        };
+        var shimmerStart = new GradientStop(Color.FromRgb(85, 97, 115), 0.0);
+        var shimmerGlow1 = new GradientStop(Color.FromRgb(101, 242, 202), 0.38);
+        var shimmerPeak  = new GradientStop(Colors.White, 0.50);
+        var shimmerGlow2 = new GradientStop(Color.FromRgb(92, 225, 230), 0.62);
+        var shimmerEnd   = new GradientStop(Color.FromRgb(85, 97, 115), 1.0);
+
+        var shimmerBrush = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0.5),
+            EndPoint = new Point(1, 0.5),
+            GradientStops = new GradientStopCollection
+            {
+                shimmerStart, shimmerGlow1, shimmerPeak, shimmerGlow2, shimmerEnd
+            }
+        };
+        var shimmerTransform = new TranslateTransform(-1.0, 0);
+        shimmerBrush.RelativeTransform = shimmerTransform;
+
+        var haloEffect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(92, 225, 230),
+            BlurRadius = 26,
+            ShadowDepth = 0,
+            Opacity = 0.55
         };
 
-        LyricsPanel.Children.Add(messageText);
+        TextBlock headingText = new()
+        {
+            Text = heading,
+            FontSize = 30,
+            FontWeight = FontWeights.Bold,
+            Foreground = shimmerBrush,
+            TextAlignment = TextAlignment.Center,
+            Margin = new Thickness(0, 0, 0, 10),
+            Effect = haloEffect
+        };
+
+        if (_animationsEnabled)
+        {
+            shimmerTransform.BeginAnimation(
+                TranslateTransform.XProperty,
+                new DoubleAnimation(-1.2, 1.2, TimeSpan.FromMilliseconds(1850))
+                {
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                }
+            );
+            haloEffect.BeginAnimation(
+                System.Windows.Media.Effects.DropShadowEffect.OpacityProperty,
+                new DoubleAnimation(0.28, 0.85, TimeSpan.FromMilliseconds(1100))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                }
+            );
+            haloEffect.BeginAnimation(
+                System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty,
+                new DoubleAnimation(14, 34, TimeSpan.FromMilliseconds(1100))
+                {
+                    AutoReverse = true,
+                    RepeatBehavior = RepeatBehavior.Forever,
+                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
+                }
+            );
+        }
+
+        StackPanel content = new() { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
+        content.Children.Add(headingText);
+        content.Children.Add(new TextBlock
+        {
+            Text = message,
+            FontSize = 13.5,
+            MaxWidth = 340,
+            Foreground = GetThemeBrush("MutedForegroundBrush"),
+            TextWrapping = TextWrapping.Wrap,
+            TextAlignment = TextAlignment.Center,
+            Opacity = 0.78
+        });
+        Border state = new() { Child = content, Tag = message };
+        state.SetBinding(FrameworkElement.MinHeightProperty, new System.Windows.Data.Binding("ActualHeight") { Source = LyricsScrollViewer });
+        LyricsPanel.Children.Add(state);
         ScrollLyricsToTop();
     }
-
     private void MainWindow_Closed(
         object? sender,
         EventArgs e)

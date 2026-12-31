@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./icon.png" alt="LyricFlow icon" width="112" />
+  <img src="./logo.png" alt="LyricFlow icon" width="112" />
   <h1>LyricFlow</h1>
   <p><strong>Live lyrics that move with your music.</strong></p>
   <p>
@@ -9,19 +9,21 @@
   </p>
 </div>
 
-LyricFlow is a Windows desktop companion for Spotify. It detects the track playing on your computer, finds lyrics from online providers, and follows playback with synchronized line and word highlighting.
+LyricFlow is a Windows desktop companion for Spotify. It detects the track playing on your computer, fetches lyrics from multiple free online providers, and follows playback with smooth, real-time synchronized line and word animations.
 
 ## Features
 
-- **Now Playing:** track title, artist, album artwork, and playback position.
-- **Lyrics in sync:** line-by-line playback tracking with word-level highlighting; estimated timing fills in when a provider does not supply word timings.
-- **Backing vocals:** detects and displays supported backing vocal lyrics inline, with synchronized highlighting when word timings are available.
-- **Choose a lyric source:** use Auto or select LiriQo, Better Lyrics, LyricsPlus, lrc.red, LRCLIB, or lyrics.ovh.
-- **Timing offset:** adjust lyric synchronization in real time, from -30 to +30 seconds.
-- **Manual search:** look up lyrics by song title and artist.
-- **Listening history:** revisit recently detected tracks during the current session.
-- **Fluent interface:** album-art-adaptive ambient colors, smooth lyric animations, and quick controls for centering and animation.
-- **Mini UI:** switch to a compact player with an always-on-top option.
+- **Cinema Glass Interface:** album-art-adaptive drifting ambient background, frosted top-center nested capsule toolbar (`Follow on`, `Center`, `Aa`, `Mini UI`), and a unified frosted control deck with crisp vector icons.
+- **Word & Syllable-Synced Animations:** alpha-blended left-to-right sweep with cohesive word/syllable lift and swell (`sustainBoost` for held notes), automatic CJK span subdivision for smoother clause timing, and clean whole-line highlighting when a track is line-synced only.
+- **Depth-of-Field Hierarchy:** crisp active line with subtle glow; dimmed and softly blurred adjacent lines above and below.
+- **Duet & Backing Vocal Support:** aligns multi-vocalist tracks (`v1`/`v2`) left/right (and simultaneous lines centered), merges duplicate simultaneous duet lines, and renders backing vocals inline with smooth GPU fade/slide transitions and sibling slide-up.
+- **Multi-Language Romanization:** provider-supplied `x-roman` / `romalrc` plus **100% offline** transliteration for **Japanese** (`Kawazu` + Hepburn), **Chinese Pinyin** (`CingZeoi.ChinesePinyinConverter`), **Korean Hangul**, **Cyrillic**, and **Greek**, using `lyric-romanizer`-style script detection with Kana pinning (pure Latin lines left untouched).
+- **Lyric Translation:** optional `Translate` toggle displaying non-synced Indonesian translations beneath each line with in-memory caching and `429` cooldown protection.
+- **8 Free Lyric Sources (Auto Priority):**
+  `lrc.red` → `AMLL TTML DB` → `Better Lyrics` → `LiriQo` → `NetEase YRC` → `LyricsPlus` → `lyrics.ovh` → `LRCLIB`.
+  Automatically resets back to `Auto` whenever the track changes; includes a dynamic scrollable source picker.
+- **Timing Offset & Font Controls:** fine-tune sync in real time (`-0.5`, `-0.1`, `0.0s` reset, `+0.1`, `+0.5`, range ±30s) and cycle lyric sizes (`30 → 36 → 42`).
+- **Mini UI:** compact floating lyrics mode with an `On top` toggle scoped strictly to Mini UI.
 
 ## Get started
 
@@ -30,7 +32,7 @@ LyricFlow is a Windows desktop companion for Spotify. It detects the track playi
 - Windows 10 version 2004 (build 19041) or later.
 - .NET 10 SDK.
 - Spotify desktop app for automatic track detection.
-- Internet access for lyric lookup.
+- Internet access for lyric lookup (and optional translation).
 
 ### Run from source
 
@@ -50,25 +52,30 @@ To publish a self-contained Windows x64 build:
 dotnet publish .\LyricFlow.csproj -c Release -r win-x64 --self-contained true -o .\publish
 ```
 
-Build output is excluded from Git. Create a GitHub Release separately if you want to distribute the published application.
+Build output is excluded from Git. `LyricFlow.csproj` automatically copies the `IpaDic` dictionary used by `Kawazu` into the output directory on build and publish.
 
 ## Credits and data sources
 
-LyricFlow uses these independent services to find lyrics:
+LyricFlow uses these independent services and open-source libraries:
 
-| Service | How LyricFlow uses it |
+| Service / Library | How LyricFlow uses it |
 | --- | --- |
-| [LiriQo](https://api.liriqo-alfarrizi.my.id/) | Looks up synchronized lyrics, word timings, and backing vocal data. |
-| [Better Lyrics API](https://docs.betterlyrics.org/) | Looks up lyrics with timing data. This app queries [`lyrics-api.boidu.dev`](https://lyrics-api.boidu.dev/). |
-| [LyricsPlus / YouLy+](https://github.com/ibratabian17/LyricsPlus) | Looks up synchronized lyrics and word timing through [`prjktla.my.id`](https://lyricsplus.prjktla.my.id/). LyricFlow also queries [`binimum.org`](https://lyricsplus.binimum.org/), a heavily modified LyricsPlus implementation by binimum. |
-| [LRCLIB](https://lrclib.net/) | Searches its open lyrics database for synced or plain lyrics. See the [API documentation](https://lrclib.net/docs). |
-| [lrc.red](https://lrc.red/) | Searches for synchronized lyrics and timed TTML data. |
-| [lyrics.ovh](https://lyrics.ovh/) | Fallback lookup for plain lyrics. |
+| [lrc.red](https://lrc.red/) | Primary TTML word-synced lyrics lookup (supports backing vocals and duet agents). |
+| [AMLL TTML DB](https://github.com/amll-dev/amll-ttml-db) | Community-curated raw TTML lyrics database (cached index). |
+| [Better Lyrics API](https://docs.betterlyrics.org/) | Word-synced TTML lyrics via [`lyrics-api.boidu.dev`](https://lyrics-api.boidu.dev/). |
+| [LiriQo](https://api.liriqo-alfarrizi.my.id/) | Multi-provider JSON lyrics aggregator with word timings, backing vocals, and duet agents. |
+| NetEase Cloud Music (`music.163.com`) | Direct `YRC` word-synced lyrics, `LRC` fallback, and `romalrc` romanization. |
+| [LyricsPlus / YouLy+](https://github.com/ibratabian17/LyricsPlus) | Synchronized lyrics and word timings via [`prjktla.my.id`](https://lyricsplus.prjktla.my.id/) and [`binimum.org`](https://lyricsplus.binimum.org/). |
+| [lyrics.ovh](https://lyrics.ovh/) | Plain lyrics fallback. |
+| [LRCLIB](https://lrclib.net/) | Open synced/plain lyrics fallback. See the [API documentation](https://lrclib.net/docs). |
+| [Kawazu](https://www.nuget.org/packages/Kawazu) (`LibNMeCab.IpaDicBin`) | Offline Japanese Kanji/Kana morphological reading for Romaji. |
+| [`CingZeoi.ChinesePinyinConverter`](https://www.nuget.org/packages/CingZeoi.ChinesePinyinConverter) | Offline Chinese Hanzi-to-Pinyin conversion. |
+| [lyric-romanizer](https://github.com/thedavidweng/lyric-romanizer) | Design reference for C# script detection with Kana pinning and mixed-script routing. |
 
-Track detection uses the Windows [Global System Media Transport Controls](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager) API. The app is built with [.NET 10](https://dotnet.microsoft.com/) and [Windows Presentation Foundation (WPF)](https://learn.microsoft.com/dotnet/desktop/wpf/).
+Track detection uses the Windows [Global System Media Transport Controls](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssessionmanager) API. Built with [.NET 10](https://dotnet.microsoft.com/) and [Windows Presentation Foundation (WPF)](https://learn.microsoft.com/dotnet/desktop/wpf/).
 
 LyricFlow does not bundle lyrics. Provider names and trademarks belong to their respective owners; availability, content rights, and terms are determined by each service. LyricFlow is an independent project and is not affiliated with or endorsed by Spotify or the lyric providers.
 
 ## Privacy
 
-Spotify track information is read from the Windows media session; LyricFlow does not use Spotify API credentials. For lyric searches, the app sends the track title and artist—and, for some providers, album or duration—to the online lyric services it queries. No `.env` file or API key is required.
+Spotify track information is read from the Windows media session; LyricFlow does not use Spotify API credentials. For lyric searches, the app sends track title and artist—and, for some providers, album or duration—to the online lyric services it queries. Japanese, Chinese, Korean, Cyrillic, and Greek romanization run locally offline. No `.env` file or API key is required.

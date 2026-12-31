@@ -3,19 +3,19 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="LyricFlow"
         Icon="pack://application:,,,/icon.ico"
-        Width="1120"
-        Height="740"
+        Width="1160"
+        Height="760"
         MinWidth="900"
-        MinHeight="640"
+        MinHeight="620"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         ResizeMode="CanResizeWithGrip"
-        Background="#090D16"
+        Background="#05070A"
         Foreground="{DynamicResource AppForegroundBrush}">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="38"
-                      CornerRadius="10"
+        <WindowChrome CaptionHeight="70"
+                      CornerRadius="14"
                       GlassFrameThickness="0"
                       ResizeBorderThickness="6"
                       UseAeroCaptionButtons="False"/>
@@ -23,53 +23,50 @@
 
     <Window.Resources>
 
-        <!-- Fluent Glassmorphism Brushes -->
-        <SolidColorBrush x:Key="AppForegroundBrush" Color="#F8FAFC"/>
-        <SolidColorBrush x:Key="MutedForegroundBrush" Color="#9FB0C7"/>
-        <SolidColorBrush x:Key="SubtleForegroundBrush" Color="#73849E"/>
-        <SolidColorBrush x:Key="GlassSidebarBrush" Color="#780B111E"/>
-        <SolidColorBrush x:Key="GlassCardBrush" Color="#8011192B"/>
-        <SolidColorBrush x:Key="GlassStageBrush" Color="#700E1525"/>
-        <SolidColorBrush x:Key="GlassSurfaceAltBrush" Color="#401D283E"/>
-        <SolidColorBrush x:Key="GlassBorderBrush" Color="#26FFFFFF"/>
-        <SolidColorBrush x:Key="GlassBorderStrongBrush" Color="#40FFFFFF"/>
-        <SolidColorBrush x:Key="InputBackgroundBrush" Color="#550D1524"/>
-        <SolidColorBrush x:Key="InputForegroundBrush" Color="#F8FAFC"/>
-        <SolidColorBrush x:Key="InputBorderBrush" Color="#33FFFFFF"/>
-        <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#1DB954"/>
-        <SolidColorBrush x:Key="AccentCyanBrush" Color="#00D4FF"/>
-        <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#2E1DB954"/>
+        <!-- Cinema Glass Palette -->
+        <SolidColorBrush x:Key="AppForegroundBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="MutedForegroundBrush" Color="#A3AEBF"/>
+        <SolidColorBrush x:Key="SubtleForegroundBrush" Color="#6F7B8E"/>
+        <SolidColorBrush x:Key="GlassBorderBrush" Color="#24FFFFFF"/>
+        <SolidColorBrush x:Key="InputBackgroundBrush" Color="#1AFFFFFF"/>
+        <SolidColorBrush x:Key="InputForegroundBrush" Color="#FFFFFF"/>
+        <SolidColorBrush x:Key="InputBorderBrush" Color="#22FFFFFF"/>
+        <SolidColorBrush x:Key="AccentEmeraldBrush" Color="#1ED760"/>
+        <SolidColorBrush x:Key="AccentCyanBrush" Color="#5CE1E6"/>
+        <SolidColorBrush x:Key="AccentSurfaceBrush" Color="#2BFFFFFF"/>
         <SolidColorBrush x:Key="AccentForegroundBrush" Color="#FFFFFF"/>
-        <SolidColorBrush x:Key="AccentTextBrush" Color="#4ADE80"/>
-        <SolidColorBrush x:Key="ReadyStatusBrush" Color="#34D399"/>
-        <SolidColorBrush x:Key="LyricMutedBrush" Color="#7F90AA"/>
-        <SolidColorBrush x:Key="LyricPastBrush" Color="#34D399"/>
+        <SolidColorBrush x:Key="AccentTextBrush" Color="#5CE1E6"/>
+        <SolidColorBrush x:Key="ActiveLyricPendingBrush" Color="#6BFFFFFF"/>
+        <SolidColorBrush x:Key="LyricMutedBrush" Color="#66FFFFFF"/>
+        <SolidColorBrush x:Key="LyricPastBrush" Color="#FFFFFF"/>
         <SolidColorBrush x:Key="TransparentBrush" Color="Transparent"/>
 
-        <!-- Dynamic Ambient Colors (updated from album artwork) -->
-        <Color x:Key="AmbientWarmColor">#C26A1B</Color>
-        <Color x:Key="AmbientTealColor">#0D7A72</Color>
-        <Color x:Key="AmbientIndigoColor">#1C2559</Color>
+        <LinearGradientBrush x:Key="TimelineGradientBrush" StartPoint="0,0" EndPoint="1,0">
+            <GradientStop Color="#1ED760" Offset="0"/>
+            <GradientStop Color="#5CE1E6" Offset="1"/>
+        </LinearGradientBrush>
 
-        <!-- Caption Button Style -->
+        <!-- Caption Buttons -->
         <Style x:Key="CaptionButtonStyle" TargetType="Button">
-            <Setter Property="Width" Value="42"/>
-            <Setter Property="Height" Value="38"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="Foreground" Value="#B8C2D1"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                        <Border x:Name="Bg"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#22FFFFFF"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#1EFFFFFF"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -84,13 +81,15 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="Bg" Background="{TemplateBinding Background}">
+                        <Border x:Name="Bg"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="8">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#E81123"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#E11D48"/>
                                 <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -99,46 +98,31 @@
             </Setter>
         </Style>
 
-        <!-- Sidebar Nav Button -->
+        <!-- Dynamic Island Nav Pill -->
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource MutedForegroundBrush}"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="12,10"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="Foreground" Value="#9AA6B8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="18,8"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontSize" Value="12.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="Root"
                                 Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10"
+                                CornerRadius="18"
                                 Padding="{TemplateBinding Padding}">
-                            <Grid>
-                                <Border x:Name="ActiveBar"
-                                        Width="3"
-                                        Height="18"
-                                        CornerRadius="2"
-                                        Background="#1DB954"
-                                        HorizontalAlignment="Left"
-                                        Margin="-6,0,0,0"
-                                        Visibility="Collapsed"/>
-                                <ContentPresenter VerticalAlignment="Center"/>
-                            </Grid>
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="Background" Value="{StaticResource AccentSurfaceBrush}">
-                                <Setter TargetName="ActiveBar" Property="Visibility" Value="Visible"/>
-                                <Setter TargetName="Root" Property="BorderBrush" Value="#451DB954"/>
-                            </Trigger>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="#18FFFFFF"/>
+                                <Setter TargetName="Root" Property="Background" Value="#1EFFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -146,14 +130,14 @@
             </Setter>
         </Style>
 
-        <!-- Fluent Glass Action Button -->
+        <!-- Frosted Ghost Button -->
         <Style x:Key="GlassButton" TargetType="Button">
-            <Setter Property="Background" Value="#24FFFFFF"/>
-            <Setter Property="Foreground" Value="#F1F5F9"/>
-            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
+            <Setter Property="Background" Value="#16FFFFFF"/>
+            <Setter Property="Foreground" Value="#EFF3F8"/>
+            <Setter Property="BorderBrush" Value="#1CFFFFFF"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="13,7"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -163,21 +147,22 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
+                                CornerRadius="14"
                                 Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#38FFFFFF"/>
-                                <Setter TargetName="Bg" Property="BorderBrush" Value="#55FFFFFF"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#2CFFFFFF"/>
+                                <Setter TargetName="Bg" Property="BorderBrush" Value="#36FFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Bg" Property="Background" Value="#1AFFFFFF"/>
+                                <Setter TargetName="Bg" Property="Background" Value="#10FFFFFF"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Bg" Property="Opacity" Value="0.45"/>
+                                <Setter TargetName="Bg" Property="Opacity" Value="0.35"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -185,15 +170,58 @@
             </Setter>
         </Style>
 
-        <!-- Fluent Glass TextBox -->
+        <!-- Minimal Dock Icon Button (for Stage Toolbar) -->
+        <Style x:Key="DockButton" BasedOn="{StaticResource GlassButton}" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Padding" Value="13,6"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        </Style>
+
+        <!-- Inner Segmented Pill Button (for Offset Capsule) -->
+        <Style x:Key="SegmentButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#DCE3EE"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="4,6"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bg"
+                                Background="{TemplateBinding Background}"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#24FFFFFF"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="#14FFFFFF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Frosted Pill Input -->
         <Style x:Key="GlassTextBox" TargetType="TextBox">
-            <Setter Property="Height" Value="38"/>
+            <Setter Property="Height" Value="42"/>
             <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource InputForegroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource InputBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="10,0"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="16,0"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="CaretBrush" Value="#5CE1E6"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -202,7 +230,7 @@
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8">
+                                CornerRadius="21">
                             <ScrollViewer x:Name="PART_ContentHost"
                                           VerticalScrollBarVisibility="Hidden"
                                           HorizontalScrollBarVisibility="Hidden"
@@ -211,8 +239,8 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Border" Property="BorderBrush" Value="#00D4FF"/>
-                                <Setter TargetName="Border" Property="Background" Value="#700D1524"/>
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#805CE1E6"/>
+                                <Setter TargetName="Border" Property="Background" Value="#26FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -220,40 +248,43 @@
             </Setter>
         </Style>
 
-        <!-- Fluent Toggle Switch CheckBox -->
-        <Style x:Key="FluentToggleSwitch" TargetType="CheckBox">
-            <Setter Property="Foreground" Value="#E2E8F0"/>
-            <Setter Property="FontSize" Value="12"/>
+        <!-- Minimal Dot Toggle Chip -->
+        <Style x:Key="ChipToggle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#8E9AAE"/>
+            <Setter Property="FontSize" Value="10.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="CheckBox">
-                        <DockPanel LastChildFill="True">
-                            <Border x:Name="Track"
-                                    DockPanel.Dock="Right"
-                                    Width="36"
-                                    Height="20"
-                                    CornerRadius="10"
-                                    Background="#2EFFFFFF"
-                                    BorderBrush="#35FFFFFF"
-                                    BorderThickness="1"
-                                    Padding="2">
-                                <Ellipse x:Name="Knob"
-                                         Width="14"
-                                         Height="14"
-                                         Fill="#E2E8F0"
-                                         HorizontalAlignment="Left"/>
-                            </Border>
-                            <ContentPresenter VerticalAlignment="Center"
-                                              Margin="0,0,10,0"/>
-                        </DockPanel>
+                        <Border x:Name="Chip"
+                                Background="#12FFFFFF"
+                                BorderBrush="#14FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="8,5">
+                            <StackPanel Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center">
+                                <Ellipse x:Name="Dot"
+                                         Width="5.5"
+                                         Height="5.5"
+                                         Fill="#4D5768"
+                                         Margin="0,0,5,0"/>
+                                <ContentPresenter VerticalAlignment="Center"
+                                                  HorizontalAlignment="Center"/>
+                            </StackPanel>
+                        </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Track" Property="Background" Value="#1DB954"/>
-                                <Setter TargetName="Track" Property="BorderBrush" Value="#55FFFFFF"/>
-                                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
-                                <Setter TargetName="Knob" Property="Fill" Value="#FFFFFF"/>
+                                <Setter TargetName="Chip" Property="Background" Value="#221ED760"/>
+                                <Setter TargetName="Chip" Property="BorderBrush" Value="#501ED760"/>
+                                <Setter TargetName="Dot" Property="Fill" Value="#1ED760"/>
+                                <Setter Property="Foreground" Value="#FFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Chip" Property="Background" Value="#24FFFFFF"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -261,15 +292,11 @@
             </Setter>
         </Style>
 
-        <!-- Glass ComboBox -->
+        <!-- Minimal Frosted ComboBox -->
         <Style x:Key="GlassComboBox" TargetType="ComboBox">
-            <Setter Property="Foreground" Value="#F1F5F9"/>
-            <Setter Property="Background" Value="#24FFFFFF"/>
-            <Setter Property="BorderBrush" Value="#30FFFFFF"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontSize" Value="11"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Padding" Value="8,4"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
@@ -282,11 +309,11 @@
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
                                         <Border x:Name="Bg"
-                                                Background="#24FFFFFF"
-                                                BorderBrush="#30FFFFFF"
+                                                Background="#16FFFFFF"
+                                                BorderBrush="#1CFFFFFF"
                                                 BorderThickness="1"
-                                                CornerRadius="8"
-                                                Padding="9,4">
+                                                CornerRadius="14"
+                                                Padding="12,5">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="*"/>
@@ -295,18 +322,20 @@
                                                 <ContentPresenter Grid.Column="0"
                                                                   Content="{Binding SelectionBoxItem, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                                   ContentTemplate="{Binding SelectionBoxItemTemplate, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  TextElement.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"
+                                                                  TextBlock.Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ComboBox}}"
                                                                   VerticalAlignment="Center"/>
                                                 <TextBlock Grid.Column="1"
                                                            Text="▾"
                                                            FontSize="10"
-                                                           Foreground="#CBD5E1"
+                                                           Foreground="#A3AEBF"
                                                            HorizontalAlignment="Right"
                                                            VerticalAlignment="Center"/>
                                             </Grid>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="Bg" Property="Background" Value="#38FFFFFF"/>
+                                                <Setter TargetName="Bg" Property="Background" Value="#2AFFFFFF"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -318,15 +347,17 @@
                                    AllowsTransparency="True"
                                    Focusable="False"
                                    PopupAnimation="Slide">
-                                <Border Background="#EE11192B"
-                                        BorderBrush="#40FFFFFF"
+                                <Border Background="#EE0C1016"
+                                        BorderBrush="#2AFFFFFF"
                                         BorderThickness="1"
-                                        CornerRadius="8"
-                                        Margin="0,4,0,0"
-                                        Padding="4"
+                                        CornerRadius="14"
+                                        Margin="0,6,0,0"
+                                        Padding="5"
                                         MinWidth="{TemplateBinding ActualWidth}">
-                                    <ScrollViewer VerticalScrollBarVisibility="Hidden"
-                                                  HorizontalScrollBarVisibility="Disabled">
+                                    <ScrollViewer MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                                                  VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled"
+                                                  CanContentScroll="False">
                                         <ItemsPresenter/>
                                     </ScrollViewer>
                                 </Border>
@@ -338,24 +369,24 @@
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="ComboBoxItem">
-                        <Setter Property="Foreground" Value="#E2E8F0"/>
-                        <Setter Property="Padding" Value="8,6"/>
+                        <Setter Property="Foreground" Value="#DCE3EE"/>
+                        <Setter Property="Padding" Value="10,7"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Template">
                             <Setter.Value>
                                 <ControlTemplate TargetType="ComboBoxItem">
                                     <Border x:Name="ItemBg"
                                             Background="Transparent"
-                                            CornerRadius="6"
+                                            CornerRadius="9"
                                             Padding="{TemplateBinding Padding}">
                                         <ContentPresenter/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsHighlighted" Value="True">
-                                            <Setter TargetName="ItemBg" Property="Background" Value="#2E1DB954"/>
+                                            <Setter TargetName="ItemBg" Property="Background" Value="#221ED760"/>
                                         </Trigger>
                                         <Trigger Property="IsSelected" Value="True">
-                                            <Setter TargetName="ItemBg" Property="Background" Value="#451DB954"/>
+                                            <Setter TargetName="ItemBg" Property="Background" Value="#3A1ED760"/>
                                             <Setter Property="Foreground" Value="#FFFFFF"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
@@ -367,10 +398,10 @@
             </Setter>
         </Style>
 
-        <!-- Glass ListBoxItem -->
+        <!-- Clean ListBoxItem -->
         <Style x:Key="GlassListBoxItem" TargetType="ListBoxItem">
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -387,874 +418,643 @@
 
     <Grid ClipToBounds="True">
 
-        <!-- Album-Adaptive Ambient Backlight Canvas -->
+        <!-- Full-Bleed Living Album-Adaptive Mesh Canvas -->
         <Grid IsHitTestVisible="False">
+            <Grid.CacheMode>
+                <BitmapCache EnableClearType="False" RenderAtScale="0.5"/>
+            </Grid.CacheMode>
             <Grid.Background>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                    <GradientStop Color="#0A0F1A" Offset="0"/>
-                    <GradientStop Color="#0D1424" Offset="0.5"/>
-                    <GradientStop Color="#070B14" Offset="1"/>
+                    <GradientStop Color="#060A0F" Offset="0"/>
+                    <GradientStop Color="#0B141D" Offset="0.5"/>
+                    <GradientStop Color="#05070A" Offset="1"/>
                 </LinearGradientBrush>
             </Grid.Background>
 
-            <!-- Blurred Album Art Wash -->
             <Image x:Name="AmbientArtworkImage"
                    Stretch="UniformToFill"
-                   Opacity="0.24"
+                   Opacity="0.42"
                    RenderTransformOrigin="0.5,0.5">
                 <Image.Effect>
-                    <BlurEffect Radius="95" RenderingBias="Performance"/>
+                    <BlurEffect Radius="64" RenderingBias="Performance"/>
                 </Image.Effect>
             </Image>
 
-            <!-- Warm Amber / Dominant Ambient Glow (Left) -->
-            <Ellipse Width="780"
-                     Height="620"
+            <Ellipse x:Name="AmbientWarmBlob"
+                     Width="920"
+                     Height="740"
                      HorizontalAlignment="Left"
                      VerticalAlignment="Top"
-                     Margin="-180,-120,0,0"
-                     Opacity="0.62">
+                     Margin="-240,-200,0,0"
+                     Opacity="0.72"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="AmbientWarmTransform"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop x:Name="AmbientWarmStop" Color="#C26A1B" Offset="0"/>
-                        <GradientStop Color="#00C26A1B" Offset="1"/>
+                        <GradientStop x:Name="AmbientWarmStop" Color="#0F766E" Offset="0"/>
+                        <GradientStop Color="#000F766E" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
 
-            <!-- Deep Teal Ambient Glow (Bottom Center) -->
-            <Ellipse Width="840"
-                     Height="580"
+            <Ellipse x:Name="AmbientTealBlob"
+                     Width="960"
+                     Height="720"
                      HorizontalAlignment="Center"
                      VerticalAlignment="Bottom"
-                     Margin="80,0,0,-220"
-                     Opacity="0.58">
+                     Margin="100,0,0,-280"
+                     Opacity="0.64"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="AmbientTealTransform"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop x:Name="AmbientTealStop" Color="#0D7A72" Offset="0"/>
-                        <GradientStop Color="#000D7A72" Offset="1"/>
+                        <GradientStop x:Name="AmbientTealStop" Color="#047857" Offset="0"/>
+                        <GradientStop Color="#00047857" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
 
-            <!-- Midnight Indigo Ambient Glow (Top Right) -->
-            <Ellipse Width="760"
-                     Height="640"
+            <Ellipse x:Name="AmbientIndigoBlob"
+                     Width="900"
+                     Height="760"
                      HorizontalAlignment="Right"
                      VerticalAlignment="Top"
-                     Margin="0,-160,-180,0"
-                     Opacity="0.65">
+                     Margin="0,-220,-240,0"
+                     Opacity="0.68"
+                     RenderTransformOrigin="0.5,0.5">
+                <Ellipse.RenderTransform>
+                    <TranslateTransform x:Name="AmbientIndigoTransform"/>
+                </Ellipse.RenderTransform>
                 <Ellipse.Fill>
                     <RadialGradientBrush>
-                        <GradientStop x:Name="AmbientIndigoStop" Color="#283593" Offset="0"/>
-                        <GradientStop Color="#00283593" Offset="1"/>
+                        <GradientStop x:Name="AmbientIndigoStop" Color="#1D4ED8" Offset="0"/>
+                        <GradientStop Color="#001D4ED8" Offset="1"/>
                     </RadialGradientBrush>
                 </Ellipse.Fill>
             </Ellipse>
 
-            <!-- Subtle Acrylic Noise/Darkening Veil for Legibility -->
-            <Rectangle Fill="#40070B14"/>
+            <!-- Cinema contrast veil -->
+            <Rectangle Fill="#5E05070B"/>
         </Grid>
 
-        <!-- Main Window Frame Layout -->
+        <!-- Root Frame -->
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
-            <!-- Windows 11 Frosted Title Bar -->
-            <Border x:Name="TitleBarBorder"
-                    Grid.Row="0"
-                    Height="38"
-                    Background="#600B111E"
-                    BorderBrush="{DynamicResource GlassBorderBrush}"
-                    BorderThickness="0,0,0,1">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right"
-                                Orientation="Horizontal">
-                        <Button Style="{StaticResource CaptionButtonStyle}"
-                                Content="—"
-                                Click="MinimizeButton_Click"/>
-                        <Button x:Name="MaximizeButton"
-                                Style="{StaticResource CaptionButtonStyle}"
-                                Content="□"
-                                Click="MaximizeButton_Click"/>
-                        <Button Style="{StaticResource CloseCaptionButtonStyle}"
-                                Content="✕"
-                                Click="CloseButton_Click"/>
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal"
-                                VerticalAlignment="Center"
-                                Margin="14,0,0,0">
-                        <Image Source="pack://application:,,,/icon.ico"
-                               Width="16"
-                               Height="16"
-                               Margin="0,0,10,0"/>
-                        <TextBlock x:Name="TitleBarText"
-                                   Text="LyricFlow"
-                                   FontSize="12"
-                                   FontWeight="SemiBold"
-                                   Foreground="#E2E8F0"
-                                   VerticalAlignment="Center"/>
-                    </StackPanel>
-                </DockPanel>
-            </Border>
-
-            <!-- Body: Sidebar + Content -->
-            <Grid Grid.Row="1">
+            <!-- Minimal Top Bar with Centered Nested Capsule Dock -->
+            <Grid x:Name="TitleBarBorder"
+                  Grid.Row="0"
+                  Height="70"
+                  Margin="28,4,12,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="SidebarColumn" Width="246"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Left Frosted Sidebar -->
-                <Border x:Name="LeftSidebarBorder"
-                        Grid.Column="0"
-                        Background="{DynamicResource GlassSidebarBrush}"
-                        BorderBrush="{DynamicResource GlassBorderBrush}"
-                        BorderThickness="0,0,1,0"
-                        Padding="18,18,18,16">
+                <!-- Brand -->
+                <StackPanel Grid.Column="0"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/logo.png"
+                           Width="30"
+                           Height="30"
+                           Margin="0,0,10,0"
+                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <TextBlock Text="LyricFlow"
+                               FontSize="15.5"
+                               FontWeight="Bold"
+                               Foreground="#FFFFFF"
+                               VerticalAlignment="Center"/>
+                </StackPanel>
 
-                    <DockPanel>
-
-                        <StackPanel DockPanel.Dock="Top">
-
-                            <!-- Branding -->
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="4,0,0,22"
-                                        VerticalAlignment="Center">
-                                <Border Width="32"
-                                        Height="32"
-                                        CornerRadius="9"
-                                        Background="#221DB954"
-                                        BorderBrush="#4000D4FF"
-                                        BorderThickness="1"
-                                        Margin="0,0,10,0">
-                                    <StackPanel Orientation="Horizontal"
-                                                HorizontalAlignment="Center"
-                                                VerticalAlignment="Center">
-                                        <Rectangle Width="3" Height="10" RadiusX="1.5" RadiusY="1.5" Fill="#1DB954" Margin="1,0"/>
-                                        <Rectangle Width="3" Height="17" RadiusX="1.5" RadiusY="1.5" Fill="#34D399" Margin="1,0"/>
-                                        <Rectangle Width="3" Height="13" RadiusX="1.5" RadiusY="1.5" Fill="#00D4FF" Margin="1,0"/>
-                                        <Rectangle Width="3" Height="8" RadiusX="1.5" RadiusY="1.5" Fill="#1DB954" Margin="1,0"/>
-                                    </StackPanel>
-                                </Border>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="LyricFlow"
-                                               FontSize="20"
-                                               FontWeight="Bold"
-                                               Foreground="#FFFFFF"/>
-                                </StackPanel>
-                            </StackPanel>
-
-                            <!-- Navigation Menu -->
-                            <Button x:Name="NowPlayingNavButton"
-                                    Style="{StaticResource NavButton}"
-                                    Background="{DynamicResource AccentSurfaceBrush}"
-                                    Foreground="{DynamicResource AccentForegroundBrush}"
-                                    Click="NowPlayingButton_Click">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="♫" FontSize="14" Width="22" Foreground="#4ADE80"/>
-                                    <TextBlock Text="Now Playing" VerticalAlignment="Center"/>
+                <!-- Top-Center Nested Capsule Toolbar -->
+                <DockPanel x:Name="StageHeaderDock"
+                           Grid.Column="1"
+                           VerticalAlignment="Center"
+                           HorizontalAlignment="Center"
+                           Margin="0,10,0,0">
+                    <Border Background="#20FFFFFF"
+                            BorderBrush="#28FFFFFF"
+                            BorderThickness="1"
+                            CornerRadius="20"
+                            Padding="4"
+                            WindowChrome.IsHitTestVisibleInChrome="True">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="AutoScrollPillButton"
+                                    Style="{StaticResource DockButton}"
+                                    Click="AutoScrollPillButton_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 6,2 L 6,10 M 3,7 L 6,10 L 9,7"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="11" Height="11" Stretch="Uniform"
+                                          Margin="0,0,5,0"/>
+                                    <TextBlock x:Name="AutoScrollPillText" Text="Follow on" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-
-                            <Button x:Name="SearchNavButton"
-                                    Style="{StaticResource NavButton}"
-                                    Click="SearchButton_Click">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="⌕" FontSize="15" Width="22"/>
-                                    <TextBlock Text="Search" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource DockButton}"
+                                    Click="CenterActiveButton_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 2,3 L 10,3 M 3.5,6 L 8.5,6 M 2,9 L 10,9"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.4"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          Width="11" Height="11" Stretch="Uniform"
+                                          Margin="0,0,5,0"/>
+                                    <TextBlock Text="Center" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Button>
-
-                            <Button x:Name="HistoryNavButton"
-                                    Style="{StaticResource NavButton}"
-                                    Click="HistoryButton_Click">
-                                <DockPanel LastChildFill="True">
-                                    <Border DockPanel.Dock="Right"
-                                            Background="#22FFFFFF"
-                                            CornerRadius="8"
-                                            Padding="7,2"
-                                            VerticalAlignment="Center">
-                                        <TextBlock x:Name="HistoryCountBadgeText"
-                                                   Text="0/50"
-                                                   FontSize="10"
-                                                   Foreground="#CBD5E1"/>
-                                    </Border>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="◷" FontSize="14" Width="22"/>
-                                        <TextBlock Text="History" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </DockPanel>
+                            <Button Style="{StaticResource DockButton}"
+                                    ToolTip="Cycle lyric size"
+                                    Click="CycleFontSizeButton_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 1.5,9.5 L 4.5,2.5 L 7.5,9.5 M 2.5,7.2 L 6.5,7.2 M 9,5.5 L 11,5.5 M 10,4.5 L 10,9.5"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.25"
+                                          StrokeStartLineCap="Round"
+                                          StrokeEndLineCap="Round"
+                                          StrokeLineJoin="Round"
+                                          Width="12" Height="11" Stretch="Uniform"
+                                          Margin="0,0,5,0"/>
+                                    <TextBlock Text="Aa" VerticalAlignment="Center"/>
+                                </StackPanel>
                             </Button>
-
+                            <Button x:Name="CompactModeButton"
+                                    Style="{StaticResource GlassButton}"
+                                    Background="#2C1ED760"
+                                    BorderBrush="#581ED760"
+                                    Padding="13,6"
+                                    FontSize="11.5"
+                                    Margin="3,0,0,0"
+                                    WindowChrome.IsHitTestVisibleInChrome="True"
+                                    ToolTip="Floating lyrics (Always on Top)"
+                                    Click="CompactModeButton_Click">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path Data="M 1.5,2.5 L 10.5,2.5 L 10.5,9.5 L 1.5,9.5 Z M 6,6 L 9.5,6 L 9.5,8.5 L 6,8.5 Z"
+                                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                          StrokeThickness="1.25"
+                                          StrokeLineJoin="Round"
+                                          Width="12" Height="11" Stretch="Uniform"
+                                          Margin="0,0,5,0"/>
+                                    <TextBlock Text="Mini UI" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
+                    </Border>
+                </DockPanel>
 
-                        <!-- Bottom Quick Toggles -->
-                        <Border DockPanel.Dock="Bottom"
-                                Background="{DynamicResource GlassSurfaceAltBrush}"
-                                BorderBrush="{DynamicResource GlassBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="12,12">
-                            <StackPanel>
-                                <CheckBox x:Name="SidebarAnimationsCheckBox"
-                                          Style="{StaticResource FluentToggleSwitch}"
-                                          Content="Smooth Animation"
-                                          Margin="0,0,0,10"
-                                          Checked="SidebarSettingsChanged"
-                                          Unchecked="SidebarSettingsChanged"/>
-                                <CheckBox x:Name="SidebarCenterCheckBox"
-                                          Style="{StaticResource FluentToggleSwitch}"
-                                          Content="Active Centering"
-                                          Margin="0,0,0,10"
-                                          Checked="SidebarSettingsChanged"
-                                          Unchecked="SidebarSettingsChanged"/>
-                                <CheckBox x:Name="SidebarAlwaysOnTopCheckBox"
-                                          Style="{StaticResource FluentToggleSwitch}"
-                                          Content="Always on Top"
-                                          Checked="SidebarSettingsChanged"
-                                          Unchecked="SidebarSettingsChanged"/>
-                            </StackPanel>
-                        </Border>
+                <!-- Right Status & Window Controls -->
+                <StackPanel Grid.Column="2"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Border Background="#16FFFFFF"
+                            BorderBrush="#1AFFFFFF"
+                            BorderThickness="1"
+                            CornerRadius="14"
+                            Padding="10,4"
+                            Margin="0,0,10,0"
+                            VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="PlaybackDot"
+                                     Width="6.5"
+                                     Height="6.5"
+                                     Fill="#6F7B8E"
+                                     Margin="0,0,7,0"/>
+                            <TextBlock x:Name="PlaybackBadgeText"
+                                       Text="Spotify offline"
+                                       FontSize="11"
+                                       FontWeight="Medium"
+                                       Foreground="#C4CEDA"/>
+                        </StackPanel>
+                    </Border>
+                    <Button Style="{StaticResource CaptionButtonStyle}" Click="MinimizeButton_Click" ToolTip="Minimize">
+                        <Path Data="M 0,5 L 11,5" Stroke="#C8D0DC" StrokeThickness="1.2"/>
+                    </Button>
+                    <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButtonStyle}" Click="MaximizeButton_Click" ToolTip="Maximize">
+                        <Path Data="M 1,1 L 10,1 10,10 1,10 Z" Stroke="#C8D0DC" StrokeThickness="1.2"/>
+                    </Button>
+                    <Button Style="{StaticResource CloseCaptionButtonStyle}" Click="CloseButton_Click" ToolTip="Close">
+                        <Path Data="M 1,1 L 10,10 M 10,1 L 1,10" Stroke="#C8D0DC" StrokeThickness="1.2"/>
+                    </Button>
+                </StackPanel>
+            </Grid>
 
-                    </DockPanel>
+            <!-- Cinema Main Stage -->
+            <Grid x:Name="MainContentGrid"
+                  Grid.Row="1"
+                  Margin="42,10,42,26">
 
-                </Border>
+                <!-- Now Playing Page -->
+                <Grid x:Name="NowPlayingPage">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition x:Name="TrackCardColumn" Width="348"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
 
-                <!-- Main Content Area -->
-                <Grid x:Name="MainContentGrid"
-                      Grid.Column="1"
-                      Margin="20,14,20,16">
+                    <!-- Left Hero Artwork & Minimal Controls -->
+                    <DockPanel x:Name="TrackCardBorder"
+                               Grid.Column="0"
+                               Margin="0,0,48,0"
+                               VerticalAlignment="Center">
 
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
+                        <StackPanel>
 
-                    <!-- Top Header Bar -->
-                    <DockPanel x:Name="TopHeaderBar"
-                               Grid.Row="0"
-                               Margin="0,0,0,14">
+                            <!-- Large Rounded Artwork with Separate Shadow Layer (No Corner Clipping) -->
+                            <Grid Width="272"
+                                  Height="272"
+                                  Margin="0,0,0,0"
+                                  HorizontalAlignment="Center">
+                                <Border CornerRadius="22" Background="#0A0E14">
+                                    <Border.Effect>
+                                        <DropShadowEffect BlurRadius="40" ShadowDepth="10" Opacity="0.52" Color="#000000"/>
+                                    </Border.Effect>
+                                </Border>
+                                <Border CornerRadius="22"
+                                        ClipToBounds="True">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                            <GradientStop Color="#1B2430" Offset="0"/>
+                                            <GradientStop Color="#0A0E14" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                    <Border.OpacityMask>
+                                        <VisualBrush>
+                                            <VisualBrush.Visual>
+                                                <Border Width="272" Height="272" CornerRadius="22" Background="White"/>
+                                            </VisualBrush.Visual>
+                                        </VisualBrush>
+                                    </Border.OpacityMask>
+                                    <Grid>
+                                        <Image x:Name="AlbumArtImage"
+                                               Stretch="UniformToFill"
+                                               Opacity="0"/>
+                                        <Grid x:Name="AlbumArtPlaceholder"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center">
+                                            <Ellipse Width="168" Height="168" Stroke="#24FFFFFF" StrokeThickness="1.2"/>
+                                            <Ellipse Width="124" Height="124" Stroke="#30FFFFFF" StrokeThickness="1.2"/>
+                                            <Ellipse Width="82" Height="82" Stroke="#40FFFFFF" StrokeThickness="1.2"/>
+                                            <Ellipse Width="34" Height="34" Fill="{StaticResource TimelineGradientBrush}"/>
+                                            <Ellipse Width="9" Height="9" Fill="#0A0E14"/>
+                                        </Grid>
+                                    </Grid>
+                                </Border>
+                            </Grid>
 
-                        <!-- Right Quick Search -->
-                        <StackPanel DockPanel.Dock="Right"
-                                    Orientation="Horizontal"
-                                    VerticalAlignment="Center">
+                            <!-- Apple Music-Style Typography -->
+                            <TextBlock x:Name="SongTitleText"
+                                       Text="No song playing"
+                                       FontSize="24"
+                                       FontWeight="Bold"
+                                       Foreground="#FFFFFF"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,22,0,0"
+                                       MaxHeight="64"
+                                       TextWrapping="Wrap"/>
 
-                            <Border Width="190"
-                                    Height="30"
-                                    Background="#350D1524"
-                                    BorderBrush="#30FFFFFF"
+                            <TextBlock x:Name="ArtistText"
+                                       Text="Waiting for Spotify..."
+                                       FontSize="15"
+                                       FontWeight="Medium"
+                                       Foreground="#C4CEDA"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,3,0,0"/>
+
+                            <TextBlock x:Name="AlbumText"
+                                       Text=""
+                                       FontSize="12"
+                                       Foreground="#7D889B"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,2,0,0"/>
+
+                            <!-- Compact Provider Status Pill -->
+                            <Border HorizontalAlignment="Left"
+                                    Background="#185CE1E6"
+                                    BorderBrush="#305CE1E6"
                                     BorderThickness="1"
-                                    CornerRadius="15"
-                                    Padding="10,0">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Left"
-                                               Text="⌕"
-                                               FontSize="13"
-                                               Foreground="#9FB0C7"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,6,0"/>
-                                    <TextBox x:Name="QuickSearchTextBox"
-                                             Background="Transparent"
-                                             BorderThickness="0"
-                                             Foreground="#F8FAFC"
-                                             FontSize="12"
-                                             VerticalContentAlignment="Center"
-                                             KeyDown="QuickSearchTextBox_KeyDown"/>
-                                </DockPanel>
+                                    CornerRadius="10"
+                                    Padding="9,3"
+                                    Margin="0,10,0,0">
+                                <TextBlock x:Name="LyricsStatusText"
+                                           Text="Waiting for a song"
+                                           FontSize="10.5"
+                                           FontWeight="SemiBold"
+                                           Foreground="#7CEBF0"
+                                           TextTrimming="CharacterEllipsis"/>
                             </Border>
 
-                        </StackPanel>
+                            <!-- Glowing Gradient Timeline -->
+                            <Grid x:Name="TimelineTrackGrid"
+                                  Margin="0,16,0,0"
+                                  Height="14">
+                                <Border Height="4"
+                                        CornerRadius="2"
+                                        Background="#24FFFFFF"
+                                        VerticalAlignment="Center"/>
+                                <Border x:Name="TimelineFillBar"
+                                        Height="4"
+                                        Width="0"
+                                        CornerRadius="2"
+                                        Background="{StaticResource TimelineGradientBrush}"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"/>
+                                <Ellipse x:Name="TimelineThumb"
+                                         Width="12"
+                                         Height="12"
+                                         Fill="#FFFFFF"
+                                         HorizontalAlignment="Left"
+                                         VerticalAlignment="Center"
+                                         Margin="-6,0,0,0"
+                                         Visibility="Collapsed"/>
+                            </Grid>
 
-                        <!-- Breadcrumb -->
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock x:Name="HeaderTitleText"
-                                       Text="Now Playing"
-                                       FontSize="18"
-                                       FontWeight="Bold"
-                                       Foreground="#FFFFFF"/>
-                            <TextBlock x:Name="HeaderSubtitleText"
-                                       Text="Your music, your lyrics"
-                                       FontSize="11.5"
-                                       Foreground="{DynamicResource MutedForegroundBrush}"
-                                       Margin="0,2,0,0"/>
-                        </StackPanel>
+                            <DockPanel Margin="0,4,0,14">
+                                <TextBlock x:Name="CurrentTimeText"
+                                           DockPanel.Dock="Left"
+                                           Text="00:00"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           Foreground="#A8B4C4"/>
+                                <TextBlock x:Name="TotalTimeText"
+                                           DockPanel.Dock="Right"
+                                           Text="00:00"
+                                           FontFamily="Consolas"
+                                           FontSize="11"
+                                           Foreground="#6F7B8E"
+                                           HorizontalAlignment="Right"/>
+                            </DockPanel>
 
-                    </DockPanel>
-
-                    <!-- Now Playing Two-Column Stage -->
-                    <Grid x:Name="NowPlayingPage"
-                          Grid.Row="1">
-
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition x:Name="TrackCardColumn" Width="330"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Left Column: Track Card -->
-                        <Border x:Name="TrackCardBorder"
-                                Grid.Column="0"
-                                Background="{DynamicResource GlassCardBrush}"
-                                BorderBrush="{DynamicResource GlassBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="16"
-                                Padding="18"
-                                Margin="0,0,14,0">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.35" Color="#000000"/>
-                            </Border.Effect>
-
-                            <DockPanel LastChildFill="True">
-
-                                <!-- Bottom Action Buttons -->
-                                <Grid DockPanel.Dock="Bottom"
-                                      Margin="0,12,0,0">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="8"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Button Grid.Column="0"
-                                            Style="{StaticResource GlassButton}"
-                                            Content="Re-Sync Lyrics"
-                                            Click="ResyncLyricsButton_Click"/>
-                                    <Button Grid.Column="2"
-                                            Style="{StaticResource GlassButton}"
-                                            Content="Manual Search"
-                                            Click="ManualSearchButton_Click"/>
-                                </Grid>
-
+                            <!-- Unified Frosted Control Deck (Nested Capsules) -->
+                            <Border Background="#14FFFFFF"
+                                    BorderBrush="#1EFFFFFF"
+                                    BorderThickness="1"
+                                    CornerRadius="18"
+                                    Padding="10">
                                 <StackPanel>
+                                    <!-- Row 1: Source & Re-Sync -->
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="7"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="ProviderComboBox"
+                                                  Grid.Column="0"
+                                                  Style="{StaticResource GlassComboBox}"
+                                                  HorizontalAlignment="Stretch"
+                                                  DropDownOpened="ProviderComboBox_DropDownOpened"
+                                                  SelectionChanged="ProviderComboBox_SelectionChanged">
+                                            <ComboBoxItem Content="Auto" IsSelected="True"/>
+                                            <ComboBoxItem Content="lrc.red"/>
+                                            <ComboBoxItem Content="AMLL TTML DB"/>
+                                            <ComboBoxItem Content="Better Lyrics"/>
+                                            <ComboBoxItem Content="LiriQo"/>
+                                            <ComboBoxItem Content="NetEase YRC"/>
+                                            <ComboBoxItem Content="LyricsPlus"/>
+                                            <ComboBoxItem Content="lyrics.ovh"/>
+                                            <ComboBoxItem Content="LRCLIB"/>
+                                        </ComboBox>
+                                        <Button Grid.Column="2"
+                                                Style="{StaticResource GlassButton}"
+                                                Padding="12,6"
+                                                Click="ResyncLyricsButton_Click">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 10,6 A 4,4 0 1 1 8.8,3.2 M 10,1.5 L 10,4 L 7.5,4"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round"
+                                                      Width="11" Height="11" Stretch="Uniform"
+                                                      Margin="0,0,5,0"/>
+                                                <TextBlock Text="Re-Sync" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
 
-                                    <!-- 1:1 Album Artwork -->
-                                    <Border Width="244"
-                                            Height="244"
-                                            CornerRadius="12"
-                                            BorderBrush="#30FFFFFF"
+                                    <!-- Row 2: Segmented Offset Capsule -->
+                                    <Border Background="#18080C12"
+                                            BorderBrush="#18FFFFFF"
                                             BorderThickness="1"
-                                            ClipToBounds="True"
-                                            HorizontalAlignment="Center">
-                                        <Border.Background>
-                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                <GradientStop Color="#1E293B" Offset="0"/>
-                                                <GradientStop Color="#0F172A" Offset="1"/>
-                                            </LinearGradientBrush>
-                                        </Border.Background>
+                                            CornerRadius="13"
+                                            Padding="3"
+                                            Margin="0,0,0,8">
                                         <Grid>
-                                            <Image x:Name="AlbumArtImage"
-                                                   Stretch="UniformToFill"
-                                                   Opacity="0"/>
-                                            <TextBlock x:Name="AlbumArtPlaceholder"
-                                                       Text="♫"
-                                                       FontSize="76"
-                                                       Foreground="#64748B"
-                                                       HorizontalAlignment="Center"
-                                                       VerticalAlignment="Center"/>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="1.2*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Style="{StaticResource SegmentButton}" Content="-0.5" Click="OffsetMinusHalfButton_Click"/>
+                                            <Button Grid.Column="1" Style="{StaticResource SegmentButton}" Content="-0.1" Click="OffsetMinusTenthButton_Click"/>
+                                            <Button x:Name="OffsetResetButton"
+                                                    Grid.Column="2"
+                                                    Style="{StaticResource SegmentButton}"
+                                                    Background="#1EFFFFFF"
+                                                    Foreground="#FFFFFF"
+                                                    Content="0.0s"
+                                                    FontFamily="Consolas"
+                                                    ToolTip="Reset offset"
+                                                    Click="OffsetResetButton_Click"/>
+                                            <Button Grid.Column="3" Style="{StaticResource SegmentButton}" Content="+0.1" Click="OffsetPlusTenthButton_Click"/>
+                                            <Button Grid.Column="4" Style="{StaticResource SegmentButton}" Content="+0.5" Click="OffsetPlusHalfButton_Click"/>
                                         </Grid>
                                     </Border>
 
-                                    <!-- Spotify-Style Timeline Bar -->
-                                    <Grid x:Name="TimelineTrackGrid"
-                                          Margin="0,14,0,0"
-                                          Height="14">
-                                        <Border Height="4"
-                                                CornerRadius="2"
-                                                Background="#30FFFFFF"
-                                                VerticalAlignment="Center"/>
-                                        <Border x:Name="TimelineFillBar"
-                                                Height="4"
-                                                Width="0"
-                                                CornerRadius="2"
-                                                Background="#1DB954"
-                                                HorizontalAlignment="Left"
-                                                VerticalAlignment="Center"/>
-                                        <Ellipse x:Name="TimelineThumb"
-                                                 Width="10"
-                                                 Height="10"
-                                                 Fill="#FFFFFF"
-                                                 Stroke="#1DB954"
-                                                 StrokeThickness="2"
-                                                 HorizontalAlignment="Left"
-                                                 VerticalAlignment="Center"
-                                                 Margin="-5,0,0,0"
-                                                 Visibility="Collapsed"/>
-                                    </Grid>
-
-                                    <!-- Timestamps -->
-                                    <DockPanel Margin="0,3,0,10">
-                                        <TextBlock x:Name="CurrentTimeText"
-                                                   DockPanel.Dock="Left"
-                                                   Text="00:00"
-                                                   FontFamily="Consolas"
-                                                   FontSize="11"
-                                                   Foreground="#CBD5E1"/>
-                                        <TextBlock x:Name="TotalTimeText"
-                                                   DockPanel.Dock="Right"
-                                                   Text="00:00"
-                                                   FontFamily="Consolas"
-                                                   FontSize="11"
-                                                   Foreground="#94A3B8"
-                                                   HorizontalAlignment="Right"/>
-                                    </DockPanel>
-
-                                    <!-- Track Metadata -->
-                                    <TextBlock x:Name="SongTitleText"
-                                               Text="No song playing"
-                                               FontSize="20"
-                                               FontWeight="Bold"
-                                               Foreground="#FFFFFF"
-                                               TextTrimming="CharacterEllipsis"
-                                               MaxHeight="52"
-                                               TextWrapping="Wrap"/>
-
-                                    <TextBlock x:Name="ArtistText"
-                                               Text="Waiting for Spotify..."
-                                               FontSize="13.5"
-                                               Foreground="#CBD5E1"
-                                               TextTrimming="CharacterEllipsis"
-                                               Margin="0,3,0,0"/>
-
-                                    <TextBlock x:Name="AlbumText"
-                                               Text=""
-                                               FontSize="11.5"
-                                               Foreground="#8E9BB0"
-                                               TextTrimming="CharacterEllipsis"
-                                               Margin="0,2,0,10"/>
-
-                                    <!-- Source & Offset Controls -->
-                                    <Border Background="#20FFFFFF"
-                                            BorderBrush="#22FFFFFF"
-                                            BorderThickness="1"
-                                            CornerRadius="10"
-                                            Padding="10,8">
-                                        <StackPanel>
-                                            <DockPanel Margin="0,0,0,8">
-                                                <TextBlock Text="Source"
-                                                           FontSize="11"
-                                                           Foreground="#9FB0C7"
-                                                           VerticalAlignment="Center"
-                                                           Margin="0,0,10,0"/>
-                                                <ComboBox x:Name="ProviderComboBox"
-                                                          Style="{StaticResource GlassComboBox}"
-                                                          HorizontalAlignment="Stretch"
-                                                          SelectionChanged="ProviderComboBox_SelectionChanged">
-                                                    <ComboBoxItem Content="Auto" IsSelected="True"/>
-                                                    <ComboBoxItem Content="LiriQo"/>
-                                                    <ComboBoxItem Content="Better Lyrics"/>
-                                                    <ComboBoxItem Content="LyricsPlus"/>
-                                                    <ComboBoxItem Content="lrc.red"/>
-                                                    <ComboBoxItem Content="LRCLIB"/>
-                                                    <ComboBoxItem Content="lyrics.ovh"/>
-                                                </ComboBox>
-                                            </DockPanel>
-
-                                            <StackPanel>
-                                                <DockPanel Margin="0,0,0,5">
-                                                    <TextBlock Text="Offset"
-                                                               FontSize="11"
-                                                               Foreground="#9FB0C7"
-                                                               VerticalAlignment="Center"/>
-                                                    <TextBlock x:Name="OffsetValueHintText"
-                                                               DockPanel.Dock="Right"
-                                                               Text="Click center to reset"
-                                                               FontSize="9.5"
-                                                               Foreground="#73849E"
-                                                               HorizontalAlignment="Right"
-                                                               VerticalAlignment="Center"/>
-                                                </DockPanel>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="4"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="4"/>
-                                                        <ColumnDefinition Width="1.15*"/>
-                                                        <ColumnDefinition Width="4"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="4"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <Button Grid.Column="0"
-                                                            Style="{StaticResource GlassButton}"
-                                                            Content="-0.5"
-                                                            FontSize="10.5"
-                                                            Padding="4,4"
-                                                            Click="OffsetMinusHalfButton_Click"/>
-                                                    <Button Grid.Column="2"
-                                                            Style="{StaticResource GlassButton}"
-                                                            Content="-0.1"
-                                                            FontSize="10.5"
-                                                            Padding="4,4"
-                                                            Click="OffsetMinusTenthButton_Click"/>
-                                                    <Button x:Name="OffsetResetButton"
-                                                            Grid.Column="4"
-                                                            Style="{StaticResource GlassButton}"
-                                                            Content="0.0s"
-                                                            FontFamily="Consolas"
-                                                            FontSize="10.5"
-                                                            Padding="4,4"
-                                                            ToolTip="Click to reset offset to 0.0s"
-                                                            Click="OffsetResetButton_Click"/>
-                                                    <Button Grid.Column="6"
-                                                            Style="{StaticResource GlassButton}"
-                                                            Content="+0.1"
-                                                            FontSize="10.5"
-                                                            Padding="4,4"
-                                                            Click="OffsetPlusTenthButton_Click"/>
-                                                    <Button Grid.Column="8"
-                                                            Style="{StaticResource GlassButton}"
-                                                            Content="+0.5"
-                                                            FontSize="10.5"
-                                                            Padding="4,4"
-                                                            Click="OffsetPlusHalfButton_Click"/>
-                                                </Grid>
+                                    <!-- Row 3: Symmetrical Toggle Rows -->
+                                    <UniformGrid Columns="3" Margin="0,0,0,5">
+                                        <CheckBox x:Name="SidebarAnimationsCheckBox"
+                                                  Style="{StaticResource ChipToggle}"
+                                                  HorizontalAlignment="Stretch"
+                                                  Margin="0,0,3,0"
+                                                  Checked="SidebarSettingsChanged"
+                                                  Unchecked="SidebarSettingsChanged">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 1,6 Q 3,1.5 6,6 T 11,6"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      Width="11" Height="10" Stretch="Uniform"
+                                                      Margin="0,0,4,0"/>
+                                                <TextBlock Text="Motion" VerticalAlignment="Center"/>
                                             </StackPanel>
-                                        </StackPanel>
-                                    </Border>
-
+                                        </CheckBox>
+                                        <CheckBox x:Name="SidebarCenterCheckBox"
+                                                  Style="{StaticResource ChipToggle}"
+                                                  HorizontalAlignment="Stretch"
+                                                  Margin="2,0,2,0"
+                                                  Checked="SidebarSettingsChanged"
+                                                  Unchecked="SidebarSettingsChanged">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 2,3 L 10,3 M 3.5,6 L 8.5,6 M 2,9 L 10,9"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      Width="10" Height="10" Stretch="Uniform"
+                                                      Margin="0,0,4,0"/>
+                                                <TextBlock Text="Center" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="SidebarAlwaysOnTopCheckBox"
+                                                  Style="{StaticResource ChipToggle}"
+                                                  HorizontalAlignment="Stretch"
+                                                  Margin="3,0,0,0"
+                                                  ToolTip="Keep Mini UI always on top"
+                                                  Checked="SidebarSettingsChanged"
+                                                  Unchecked="SidebarSettingsChanged">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 6,1.5 L 8.5,4 L 7,4.5 L 7,7.5 L 9,9 L 3,9 L 5,7.5 L 5,4.5 L 3.5,4 Z M 6,9 L 6,11"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                                      StrokeThickness="1.15"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round"
+                                                      Width="10" Height="10" Stretch="Uniform"
+                                                      Margin="0,0,4,0"/>
+                                                <TextBlock Text="On top" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </UniformGrid>
+                                    <UniformGrid Columns="2">
+                                        <CheckBox x:Name="SidebarRomanizeCheckBox"
+                                                  Style="{StaticResource ChipToggle}"
+                                                  HorizontalAlignment="Stretch"
+                                                  Margin="0,0,3,0"
+                                                  Checked="SidebarSettingsChanged"
+                                                  Unchecked="SidebarSettingsChanged">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 2,10 L 5.5,2 L 9,10 M 3.2,7.3 L 7.8,7.3"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                                      StrokeThickness="1.3"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round"
+                                                      Width="10" Height="10" Stretch="Uniform"
+                                                      Margin="0,0,5,0"/>
+                                                <TextBlock Text="Romanize" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                        <CheckBox x:Name="SidebarTranslateCheckBox"
+                                                  Style="{StaticResource ChipToggle}"
+                                                  HorizontalAlignment="Stretch"
+                                                  Margin="3,0,0,0"
+                                                  Checked="SidebarSettingsChanged"
+                                                  Unchecked="SidebarSettingsChanged">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Path Data="M 1.5,3 L 7.5,3 M 4.5,1.5 L 4.5,3 M 6,3 Q 5,6.5 2,8.5 M 3.2,4.8 Q 4.8,6.8 6.8,8 M 7.2,10.5 L 9.2,5.5 L 11.2,10.5 M 7.9,9 L 10.5,9"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=CheckBox}}"
+                                                      StrokeThickness="1.15"
+                                                      StrokeStartLineCap="Round"
+                                                      StrokeEndLineCap="Round"
+                                                      StrokeLineJoin="Round"
+                                                      Width="11" Height="10" Stretch="Uniform"
+                                                      Margin="0,0,5,0"/>
+                                                <TextBlock Text="Translate" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </CheckBox>
+                                    </UniformGrid>
                                 </StackPanel>
+                            </Border>
 
-                            </DockPanel>
+                        </StackPanel>
 
-                        </Border>
+                    </DockPanel>
 
-                        <!-- Right Column: Lyrics Stage -->
-                        <Border Grid.Column="1"
-                                Background="{DynamicResource GlassStageBrush}"
-                                BorderBrush="{DynamicResource GlassBorderBrush}"
+                    <!-- Right Centerpiece: Cinema Lyrics Waterfall -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Dynamic Island Mini UI Header -->
+                        <Border x:Name="CompactHeaderBar"
+                                Grid.Row="0"
+                                Visibility="Collapsed"
+                                Background="#280C1016"
+                                BorderBrush="#24FFFFFF"
                                 BorderThickness="1"
                                 CornerRadius="16"
-                                Padding="22,18">
-                            <Border.Effect>
-                                <DropShadowEffect BlurRadius="28" ShadowDepth="6" Opacity="0.35" Color="#000000"/>
-                            </Border.Effect>
-
+                                Padding="14,10"
+                                Margin="0,0,0,10"
+                                MouseLeftButtonDown="CompactHeaderBar_MouseLeftButtonDown">
                             <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
 
-                                <!-- Stage Header -->
-                                <DockPanel x:Name="StageHeaderDock"
-                                           Grid.Row="0"
-                                           Margin="0,0,0,14">
-                                    <StackPanel DockPanel.Dock="Right"
-                                                Orientation="Horizontal">
-                                        <Button x:Name="AutoScrollPillButton"
-                                                Style="{StaticResource GlassButton}"
-                                                Content="Auto-Scroll: ON"
-                                                FontSize="10.5"
-                                                Padding="9,4"
-                                                Margin="0,0,6,0"
-                                                Click="AutoScrollPillButton_Click"/>
-                                        <Button Style="{StaticResource GlassButton}"
-                                                Content="Center Active"
-                                                FontSize="10.5"
-                                                Padding="9,4"
-                                                Margin="0,0,6,0"
-                                                Click="CenterActiveButton_Click"/>
-                                        <Button Style="{StaticResource GlassButton}"
-                                                Content="Font Aa"
-                                                FontSize="10.5"
-                                                Padding="9,4"
-                                                Margin="0,0,6,0"
-                                                Click="CycleFontSizeButton_Click"/>
-                                        <Button x:Name="CompactModeButton"
-                                                Style="{StaticResource GlassButton}"
-                                                Content="Mini UI"
-                                                FontSize="10.5"
-                                                Padding="9,4"
-                                                ToolTip="Buka tampilan ringkas (Always on Top)"
-                                                Click="CompactModeButton_Click"/>
-                                    </StackPanel>
-
-                                    <TextBlock x:Name="LyricsStatusText"
-                                               Text="LYRICS • Waiting for a song"
-                                               FontSize="11.5"
+                                <StackPanel Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,12,0">
+                                    <TextBlock x:Name="CompactSongTitleText"
+                                               Text="No song playing"
+                                               FontSize="15"
                                                FontWeight="Bold"
-                                               Foreground="#E2E8F0"
+                                               Foreground="#FFFFFF"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="CompactArtistText"
+                                               Text="Waiting for Spotify..."
+                                               FontSize="12"
+                                               Foreground="#A3AEBF"
                                                TextTrimming="CharacterEllipsis"
+                                               Margin="0,1,0,0"/>
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1"
+                                            Orientation="Horizontal"
+                                            VerticalAlignment="Center">
+                                    <TextBlock x:Name="CompactTimestampText"
+                                               Text="00:00 / 00:00"
+                                               FontFamily="Consolas"
+                                               FontSize="11.5"
+                                               Foreground="#DCE3EE"
                                                VerticalAlignment="Center"
-                                               Margin="0,0,12,0"/>
-                                </DockPanel>
-
-                                <!-- Compact Second UI Header -->
-                                <Border x:Name="CompactHeaderBar"
-                                        Grid.Row="0"
-                                        Visibility="Collapsed"
-                                        Background="Transparent"
-                                        BorderBrush="{DynamicResource GlassBorderBrush}"
-                                        BorderThickness="0,0,0,1"
-                                        Padding="0,0,0,10"
-                                        Margin="0,0,0,10"
-                                        MouseLeftButtonDown="CompactHeaderBar_MouseLeftButtonDown">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-
-                                        <StackPanel Grid.Column="0"
-                                                    VerticalAlignment="Center"
-                                                    Margin="0,0,12,0">
-                                            <TextBlock x:Name="CompactSongTitleText"
-                                                       Text="No song playing"
-                                                       FontSize="15"
-                                                       FontWeight="Bold"
-                                                       Foreground="#FFFFFF"
-                                                       TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock x:Name="CompactArtistText"
-                                                       Text="Waiting for Spotify..."
-                                                       FontSize="12"
-                                                       Foreground="#9FB0C7"
-                                                       TextTrimming="CharacterEllipsis"
-                                                       Margin="0,2,0,0"/>
-                                        </StackPanel>
-
-                                        <StackPanel Grid.Column="1"
-                                                    Orientation="Horizontal"
-                                                    VerticalAlignment="Center">
-                                            <TextBlock x:Name="CompactTimestampText"
-                                                       Text="00:00 / 00:00"
-                                                       FontFamily="Consolas"
-                                                       FontSize="11.5"
-                                                       Foreground="#CBD5E1"
-                                                       VerticalAlignment="Center"
-                                                       Margin="0,0,10,0"/>
-                                            <Button x:Name="CompactBackButton"
-                                                    Style="{StaticResource GlassButton}"
-                                                    Content="↩ Default"
-                                                    FontSize="10.5"
-                                                    Padding="10,5"
-                                                    WindowChrome.IsHitTestVisibleInChrome="True"
-                                                    Click="CompactBackButton_Click"/>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                                <!-- Lyrics ScrollViewer (Scrollbar Hidden) -->
-                                <ScrollViewer x:Name="LyricsScrollViewer"
-                                              Grid.Row="1"
-                                              VerticalScrollBarVisibility="Hidden"
-                                              HorizontalScrollBarVisibility="Disabled">
-
-                                    <StackPanel x:Name="LyricsPanel"
-                                                Orientation="Vertical"
-                                                HorizontalAlignment="Stretch"
-                                                Margin="8,12,8,16"/>
-
-                                </ScrollViewer>
-
-                                <!-- Subtle Bottom Notation -->
-                                <TextBlock x:Name="LyricsProviderText"
-                                           Grid.Row="2"
-                                           Text="Providers: LiriQo · Better Lyrics · LyricsPlus · lrc.red · LRCLIB · lyrics.ovh"
-                                           FontSize="11"
-                                           Foreground="{DynamicResource SubtleForegroundBrush}"
-                                           HorizontalAlignment="Center"
-                                           Margin="0,10,0,0"/>
-
+                                               Margin="0,0,10,0"/>
+                                    <Button x:Name="CompactBackButton"
+                                            Style="{StaticResource GlassButton}"
+                                            Content="↩ Default"
+                                            FontSize="10.5"
+                                            Padding="10,5"
+                                            WindowChrome.IsHitTestVisibleInChrome="True"
+                                            Click="CompactBackButton_Click"/>
+                                </StackPanel>
                             </Grid>
-
                         </Border>
+
+                        <!-- Crisp Full-Contrast Scrolling Lyrics (Scrollbar Hidden) -->
+                        <ScrollViewer x:Name="LyricsScrollViewer"
+                                      Grid.Row="1"
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="LyricsPanel"
+                                        Orientation="Vertical"
+                                        HorizontalAlignment="Stretch"
+                                        Margin="20,72,20,72"/>
+                        </ScrollViewer>
 
                     </Grid>
 
-                    <!-- Search Page -->
-                    <Border x:Name="SearchPage"
-                            Grid.Row="1"
-                            Visibility="Collapsed"
-                            Background="{DynamicResource GlassCardBrush}"
-                            BorderBrush="{DynamicResource GlassBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="16"
-                            Padding="26">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-
-                            <StackPanel Grid.Row="0">
-                                <TextBlock Text="Search Lyrics"
-                                           FontSize="22"
-                                           FontWeight="Bold"/>
-                                <TextBlock Text="Find synced or plain lyrics by song title and artist."
-                                           Foreground="{DynamicResource MutedForegroundBrush}"
-                                           Margin="0,4,0,16"/>
-                            </StackPanel>
-
-                            <Border Grid.Row="1"
-                                    Background="{DynamicResource GlassSurfaceAltBrush}"
-                                    BorderBrush="{DynamicResource GlassBorderBrush}"
-                                    BorderThickness="1"
-                                    CornerRadius="12"
-                                    Padding="16"
-                                    Margin="0,0,0,16">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-
-                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                                        <TextBlock Text="SONG TITLE"
-                                                   Foreground="{DynamicResource MutedForegroundBrush}"
-                                                   FontSize="10"
-                                                   FontWeight="Bold"
-                                                   Margin="0,0,0,6"/>
-                                        <TextBox x:Name="SearchTitleTextBox"
-                                                 Style="{StaticResource GlassTextBox}"/>
-                                    </StackPanel>
-
-                                    <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                                        <TextBlock Text="ARTIST"
-                                                   Foreground="{DynamicResource MutedForegroundBrush}"
-                                                   FontSize="10"
-                                                   FontWeight="Bold"
-                                                   Margin="0,0,0,6"/>
-                                        <TextBox x:Name="SearchArtistTextBox"
-                                                 Style="{StaticResource GlassTextBox}"/>
-                                    </StackPanel>
-
-                                    <Button x:Name="SearchLyricsButton"
-                                            Grid.Column="2"
-                                            Style="{StaticResource GlassButton}"
-                                            Background="#301DB954"
-                                            BorderBrush="#601DB954"
-                                            Content="Search"
-                                            MinWidth="104"
-                                            Height="38"
-                                            Margin="0,18,0,0"
-                                            Click="SearchLyricsButton_Click"/>
-                                </Grid>
-                            </Border>
-
-                            <Grid Grid.Row="2">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-                                <TextBlock x:Name="SearchLyricsStatusText"
-                                           Grid.Row="0"
-                                           Text="Enter a title and artist to search."
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentTextBrush}"
-                                           Margin="2,0,0,10"/>
-                                <ScrollViewer Grid.Row="1"
-                                              VerticalScrollBarVisibility="Hidden"
-                                              HorizontalScrollBarVisibility="Disabled">
-                                    <TextBlock x:Name="SearchLyricsResultText"
-                                               TextWrapping="Wrap"
-                                               FontSize="15.5"
-                                               LineHeight="27"
-                                               Foreground="#E2E8F0"
-                                               Margin="2,0,10,10"/>
-                                </ScrollViewer>
-                            </Grid>
-                        </Grid>
-                    </Border>
-
-                    <!-- History Page -->
-                    <Border x:Name="HistoryPage"
-                            Grid.Row="1"
-                            Visibility="Collapsed"
-                            Background="{DynamicResource GlassCardBrush}"
-                            BorderBrush="{DynamicResource GlassBorderBrush}"
-                            BorderThickness="1"
-                            CornerRadius="16"
-                            Padding="26">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,16">
-                                <Button Content="Clear History"
-                                        DockPanel.Dock="Right"
-                                        Style="{StaticResource GlassButton}"
-                                        Background="#26EF4444"
-                                        BorderBrush="#50EF4444"
-                                        FontSize="11"
-                                        Padding="10,6"
-                                        VerticalAlignment="Center"
-                                        Click="ClearHistoryButton_Click"/>
-                                <StackPanel>
-                                    <TextBlock Text="Listening History"
-                                               FontSize="22"
-                                               FontWeight="Bold"/>
-                                    <TextBlock x:Name="HistoryStatusText"
-                                               Text="Recently detected tracks appear here."
-                                               Foreground="{DynamicResource MutedForegroundBrush}"
-                                               Margin="0,4,0,0"/>
-                                </StackPanel>
-                            </DockPanel>
-                            <ListBox x:Name="HistoryTrackList"
-                                     Grid.Row="1"
-                                     Background="{DynamicResource TransparentBrush}"
-                                     BorderThickness="0"
-                                     ItemContainerStyle="{StaticResource GlassListBoxItem}"
-                                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                     SelectionChanged="HistoryTrackList_SelectionChanged">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{DynamicResource GlassSurfaceAltBrush}"
-                                                BorderBrush="{DynamicResource GlassBorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="10"
-                                                Padding="14,12">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Title}"
-                                                           FontSize="14.5"
-                                                           FontWeight="SemiBold"
-                                                           Foreground="#FFFFFF"/>
-                                                <TextBlock Text="{Binding Artist}"
-                                                           FontSize="12.5"
-                                                           Foreground="{DynamicResource MutedForegroundBrush}"
-                                                           Margin="0,3,0,0"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                        </Grid>
-                    </Border>
-
                 </Grid>
-            </Grid>
 
-            <!-- Footer Status Bar -->
-            <Border x:Name="FooterBarBorder"
-                    Grid.Row="2"
-                    Height="34"
-                    Background="#680B111E"
-                    BorderBrush="{DynamicResource GlassBorderBrush}"
-                    BorderThickness="0,1,0,0"
-                    Padding="16,0">
-                <DockPanel VerticalAlignment="Center">
-                    <TextBlock x:Name="FooterRightText"
-                               DockPanel.Dock="Right"
-                               Text="History: 0/50 songs • WPF Fluent Client"
-                               Foreground="{DynamicResource SubtleForegroundBrush}"
-                               FontSize="11"/>
-                    <TextBlock x:Name="FooterStatusText"
-                               Text="Ready"
-                               Foreground="{DynamicResource ReadyStatusBrush}"
-                               FontSize="11"
-                               FontWeight="SemiBold"/>
-                </DockPanel>
-            </Border>
+            </Grid>
 
         </Grid>
 
