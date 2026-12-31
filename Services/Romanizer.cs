@@ -305,9 +305,9 @@ public static class Romanizer
             if (_kawazuInitFailed)
                 return null;
 
-            string dicPath = System.IO.Path.Combine(AppContext.BaseDirectory, "IpaDic");
+            string? dicPath = await Task.Run(ResolveOrExtractIpaDicDirectory);
             _kawazuConverter = await Task.Run(() =>
-                System.IO.Directory.Exists(dicPath)
+                !string.IsNullOrWhiteSpace(dicPath)
                     ? new KawazuConverter(dicPath)
                     : new KawazuConverter());
             return _kawazuConverter;
@@ -321,6 +321,52 @@ public static class Romanizer
         {
             KawazuLock.Release();
         }
+    }
+
+    private static string? ResolveOrExtractIpaDicDirectory()
+    {
+        string localDir = System.IO.Path.Combine(AppContext.BaseDirectory, "IpaDic");
+        if (System.IO.File.Exists(System.IO.Path.Combine(localDir, "char.bin")))
+            return localDir;
+
+        string appDataDir = System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "LyricFlow",
+            "IpaDic");
+
+        string[] requiredFiles = { "char.bin", "matrix.bin", "sys.dic", "unk.dic" };
+        if (requiredFiles.All(f => System.IO.File.Exists(System.IO.Path.Combine(appDataDir, f))))
+            return appDataDir;
+
+        System.IO.Directory.CreateDirectory(appDataDir);
+        const string prefix = "LyricFlow.IpaDic.";
+        System.Reflection.Assembly asm = typeof(Romanizer).Assembly;
+
+        foreach (string resName in asm.GetManifestResourceNames())
+        {
+            if (!resName.StartsWith(prefix, StringComparison.Ordinal))
+                continue;
+
+            string fileName = resName[prefix.Length..];
+            string targetPath = System.IO.Path.Combine(appDataDir, fileName);
+            if (System.IO.File.Exists(targetPath))
+                continue;
+
+            using System.IO.Stream? stream = asm.GetManifestResourceStream(resName);
+            if (stream == null)
+                continue;
+
+            string tempPath = targetPath + ".tmp";
+            using (System.IO.FileStream fs = System.IO.File.Create(tempPath))
+            {
+                stream.CopyTo(fs);
+            }
+            System.IO.File.Move(tempPath, targetPath, overwrite: true);
+        }
+
+        return System.IO.File.Exists(System.IO.Path.Combine(appDataDir, "char.bin"))
+            ? appDataDir
+            : null;
     }
 
     private static async Task<string?> RomanizeJapaneseWithKawazuAsync(string text)

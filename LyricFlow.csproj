@@ -22,13 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Content Include="$(NuGetPackageRoot)libnmecab.ipadicbin\0.10.0\content\IpaDic\*">
-      <Link>IpaDic\%(Filename)%(Extension)</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+    <EmbeddedResource Include="$(NuGetPackageRoot)libnmecab.ipadicbin\0.10.0\content\IpaDic\*">
+      <LogicalName>LyricFlow.IpaDic.%(Filename)%(Extension)</LogicalName>
       <Visible>false</Visible>
-    </Content>
+    </EmbeddedResource>
   </ItemGroup>
 
 </Project>
